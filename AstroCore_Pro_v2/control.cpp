@@ -5,6 +5,7 @@
 // servo now runs on hardware PWM with its own supply and audio is non-blocking.
 #include "astrocore.h"
 #include <math.h>
+#include <atomic>
 
 // ============================================================================
 // FIXED TUNING (same values as v1.8)
@@ -119,21 +120,22 @@ static float degToUs(float deg) {
 
 struct UserOut { int pin; bool attached; int lastValidUs; };
 static UserOut outs[2] = {{pins::OUT2, false, 0}, {pins::OUT3, false, 0}};
+static int animOutUs[2] = {-1, -1};          // an animation's "out" block; overrides the output's own mode while it plays
 
 static void updateUserOutputs() {
   for (int i = 0; i < 2; i++) {
     UserOut &o = outs[i];
     int mode = i == 0 ? S.out2Mode : S.out3Mode;
     int fixedUs = i == 0 ? S.out2FixedUs : S.out3FixedUs;
-    int us = -1;
-    switch (mode) {
+    int us = animOutUs[i];
+    if (us < 0) switch (mode) {
       case OUT_FIXED: us = fixedUs; break;
       case OUT_CH3: { int v = readRc(IX_CH3); if (v > 0) o.lastValidUs = v; us = o.lastValidUs; break; }
       case OUT_CH4: { int v = readRc(IX_CH4); if (v > 0) o.lastValidUs = v; us = o.lastValidUs; break; }
       case OUT_CH5: { int v = readRc(IX_CH5); if (v > 0) o.lastValidUs = v; us = o.lastValidUs; break; }
       default: break;
     }
-    if (mode == OUT_OFF) {
+    if (mode == OUT_OFF && animOutUs[i] < 0) {
       if (o.attached) { ledcDetach(o.pin); o.attached = false; pinMode(o.pin, OUTPUT); digitalWrite(o.pin, LOW); }
       o.lastValidUs = 0;
       continue;
@@ -188,6 +190,7 @@ static unsigned long ch5LastValidMs = 0;
 static bool failsafeFired = false;
 
 static int volumeLevel = 6;           // 1..VOLUME_LEVELS
+static int animSavedLevel = -1;       // level to restore after an animation's "volume" block
 static unsigned long volSaveAtMs = 0;   // remember the volume this long after the last change (0 = nothing to save)
 static const unsigned long VOL_SAVE_DELAY_MS = 5000;
 static bool volumeMuted = false;
@@ -224,6 +227,9 @@ static unsigned long lowBattBelowSinceMs = 0, lastLowBattToneMs = 0;
 
 static QueueHandle_t cmdQ;
 struct Cmd { uint8_t type; int32_t a, b; };
+
+static anim::Program *animP = nullptr;      // the animation playing (owned here), or none
+static void animEnd(const char *why);
 
 static portMUX_TYPE statusMux = portMUX_INITIALIZER_UNLOCKED;
 static ControlStatus status;
@@ -323,6 +329,10 @@ static bool domeAtRest() {
 // ============================================================================
 // PERSONALITY MODE
 // ============================================================================
+static bool persAnimRoll() {
+  return S.persAnimPct > 0 && anim::personalityAvailable() && (int)(esp_random() % 100) < S.persAnimPct;
+}
+
 static void scheduleNextPersonalityMove() {
   nextPersonalityMoveMs = millis() + randomBetween(S.persMoveMinMs, S.persMoveMaxMs);
 }
@@ -353,6 +363,7 @@ static void resetCh3InputState() {
 
 static void setPersonality(bool on, bool withSound) {
   if (on == personalityMode) return;
+  if (animP) animEnd("personality mode changed");
   motionStarted = false;               // any change hands control back to the user; the sensor code re-marks its own
   if (!on) motionNeedsClear = motionActive;   // don't restart straight away on the same motion
   if (withSound && storage::soundsOk() && S.modeSoundFile[0]) audio::playFile(S.modeSoundFile);
@@ -388,6 +399,11 @@ static void updatePersonalityCr(unsigned long now, bool inGuard) {
     return;
   }
   if (crSpeed != 0.0f || now < nextPersonalityMoveMs) return;
+  if (persAnimRoll()) {                                     // this time, one of the user's animations
+    anim::requestPersonality();
+    nextPersonalityMoveMs = now + randomBetween(S.persMoveMinMs, S.persMoveMaxMs);
+    return;
+  }
   int dir = (esp_random() % 100) < CR_PERS_REVERSE_PCT ? -crLastDir : crLastDir;
   float lo = (float)min(S.crPersSpeedMinPct, S.crPersSpeedMaxPct), hi = (float)max(S.crPersSpeedMinPct, S.crPersSpeedMaxPct);
   float speed = randFloatRange(lo, hi) / 100.0f;
@@ -406,7 +422,8 @@ static void updatePersonality(unsigned long now) {
     bool atTarget = abs(targetDeg - currentDeg) <= TARGET_ARRIVE_DEG;
     if (inGuard) holdHere();
     if (!inGuard && now >= nextPersonalityMoveMs && atTarget) {
-      chooseNewPersonalityTarget();
+      if (persAnimRoll()) anim::requestPersonality();     // this time, one of the user's animations
+      else chooseNewPersonalityTarget();
       scheduleNextPersonalityMove();
     }
   }
@@ -489,6 +506,7 @@ static void setVolumeLevel(int level, bool withTone) {
   bool wasMuted = volumeMuted;
   volumeLevel = clampInt(level, 1, VOLUME_LEVELS);
   volumeMuted = false;
+  animSavedLevel = -1;                  // the user's choice now; an animation won't put the old level back
   if (volumeLevel != S.volStartLevel) volSaveAtMs = millis() + VOL_SAVE_DELAY_MS;   // start at this volume next time
   applyVolume();
   if (withTone) audio::playVolumeTone(volumeLevel > old ? audio::VT_UP : volumeLevel < old ? audio::VT_DOWN : wasMuted ? audio::VT_UNMUTE : audio::VT_LIMIT, levelPct(volumeLevel));
@@ -576,8 +594,8 @@ static void updateBootButton(unsigned long now) {
 // roaming range, at a random speed between 40 % and 100 % of top speed. A
 // continuous servo does one random spin using the personality spin settings.
 // ============================================================================
-static void randomMove() {
-  if (personalityMode) setPersonality(false, false);
+static void randomMove(bool fromAnim = false) {
+  if (personalityMode && !fromAnim) setPersonality(false, false);
   webHoldDir = 0;
   if (servoContinuous()) {
     int dir = (esp_random() % 100) < CR_PERS_REVERSE_PCT ? -crLastDir : crLastDir;
@@ -600,6 +618,114 @@ static void randomMove() {
   commandTargetDeg = targetDeg;
   centerCommandActive = true;                           // runs to the end like a center command
   logf("Random move to %d deg at %.0f deg/s", targetDeg, moveMaxVelDps);
+}
+
+// ============================================================================
+// ANIMATIONS (format and parsing: anim.cpp). Blocks start in order; one without
+// "with" waits for the block before it to finish (a sound until it ends, a dome
+// move until the dome arrives, a wait for its time). The dome, sounds and
+// OUT2/OUT3 are driven the same way the app's own buttons drive them. Holding
+// the dome from the transmitter or the app, or any dome button, stops it.
+// ============================================================================
+static bool animFromPers = false;
+static int animIx = -1;                       // last block started
+static unsigned long animStartMs = 0, animStepMs = 0;
+static const unsigned long ANIM_SOUND_MAX_MS = 120000, ANIM_MOVE_MAX_MS = 20000, ANIM_OUT_MS = 500;
+
+static int rightSign() { return S.rightEndDeg >= S.leftEndDeg ? 1 : -1; }
+
+static void animDomeTo(int deg, int speed) {
+  if (servoContinuous()) return;
+  float f = speed == 1 ? 0.35f : speed == 2 ? 0.65f : 1.0f;
+  commandTargetDeg = targetDeg = clampTravel(deg);
+  centerCommandActive = true;
+  moveMaxVelDps = clampF(S.maxVelDps * f, 5.0f, 600.0f);
+  moveAccelDps2 = clampF(S.accelDps2 * (0.5f + 0.6f * f), 20.0f, 3000.0f);
+  lastRandomizedTargetDeg = targetDeg;                  // keep this speed, don't re-randomize
+}
+
+static void animStartStep(const anim::Step &s) {
+  switch (s.type) {
+    case anim::A_SOUND: if (storage::soundsOk()) audio::playFile(animP->path(s)); break;
+    case anim::A_RANDOM: playManualRandom(); break;
+    case anim::A_STOP: audio::stop(); break;
+    case anim::A_VOLUME:
+      if (animSavedLevel < 0) animSavedLevel = volumeLevel;
+      volumeLevel = clampInt(s.a, 1, VOLUME_LEVELS);
+      applyVolume();
+      break;
+    case anim::A_MOVE: animDomeTo(centerDeg() + rightSign() * s.a, s.b); break;
+    case anim::A_CENTER: animDomeTo(centerDeg(), s.b); break;
+    case anim::A_RANDMOVE: randomMove(true); break;
+    case anim::A_SPIN:
+      if (!servoContinuous()) break;
+      crTestActive = true;
+      crTestSpeed = clampInt(s.a, -100, 100) / 100.0f;
+      crTestUntilMs = millis() + (unsigned long)s.b * 10UL;
+      break;
+    case anim::A_OUT: animOutUs[s.a == 3 ? 1 : 0] = 500 + s.b * 2000 / 180; break;
+    default: break;                                     // A_WAIT: nothing to start
+  }
+}
+
+static bool animStepDone(const anim::Step &s, unsigned long now) {
+  unsigned long t = now - animStepMs;
+  switch (s.type) {
+    case anim::A_SOUND: case anim::A_RANDOM: return (t > 50 && !audio::busy()) || t > ANIM_SOUND_MAX_MS;
+    case anim::A_MOVE: case anim::A_CENTER: return servoContinuous() || !centerCommandActive || t > ANIM_MOVE_MAX_MS;
+    case anim::A_RANDMOVE: return (servoContinuous() ? !crTestActive : !centerCommandActive) || t > ANIM_MOVE_MAX_MS;
+    case anim::A_SPIN: return !servoContinuous() || !crTestActive;
+    case anim::A_WAIT: return t >= (unsigned long)s.a * 10UL;
+    case anim::A_OUT: return t >= ANIM_OUT_MS;
+    default: return true;                               // stop, volume
+  }
+}
+
+static void animEnd(const char *why) {
+  if (!animP) return;
+  logf("Animation \"%s\": %s", animP->name, why);
+  delete animP;
+  animP = nullptr;
+  animOutUs[0] = animOutUs[1] = -1;                     // outputs back to their own settings
+  if (animSavedLevel >= 0) { volumeLevel = animSavedLevel; animSavedLevel = -1; applyVolume(); }
+  crTestActive = false;
+  if (animFromPers && personalityMode) {                // carry on with normal personality mode
+    scheduleNextPersonalityMove();
+    scheduleNextPersonalitySound(millis());
+    waitingForSoundEnd = false;
+  }
+}
+
+static void animBegin(anim::Program *p, bool fromPers) {
+  if (fromPers && (!personalityMode || animP || lowBattery)) { delete p; return; }   // too late, or one is already playing
+  if (animP) animEnd("replaced");
+  if (!fromPers && personalityMode) setPersonality(false, false);
+  animP = p;
+  animFromPers = fromPers;
+  animIx = -1;
+  animStartMs = animStepMs = millis();
+  webHoldDir = 0;
+  centerCommandActive = false;
+  crTestActive = false;
+  logf("Animation \"%s\": playing (%d blocks)%s", p->name, p->count, fromPers ? " in personality mode" : "");
+}
+
+// Starts every block whose turn has come. Returns true while the animation is playing.
+static bool animUpdate(unsigned long now) {
+  if (!animP) return false;
+  for (int guard = 0; guard < 64; guard++) {            // instant blocks chain within one pass
+    bool prevDone = animIx < 0 || animStepDone(animP->steps[animIx], now);
+    int nx = animIx + 1;
+    if (nx >= animP->count) {
+      if (prevDone) { animEnd("finished"); return false; }
+      return true;
+    }
+    if (!prevDone && !animP->steps[nx].with) return true;
+    animIx = nx;
+    animStepMs = now;
+    animStartStep(animP->steps[nx]);
+  }
+  return true;
 }
 
 // ============================================================================
@@ -679,6 +805,7 @@ static void updateMotion(unsigned long now) {
 // Called at start-up and whenever the servo type setting changes: stop whatever the
 // dome was doing and start the new type from a safe state.
 static void applyServoType() {
+  if (animP) animEnd("servo type changed");
   if (personalityMode) setPersonality(false, false);
   centerCommandActive = false;
   crTarget = crSpeed = 0.0f; crTestActive = false; crPersSpinning = false; crStoppedSinceMs = 0;
@@ -692,6 +819,15 @@ static void applyServoType() {
   lastWrittenUs = -1;
   if (appliedServoType >= 0) logf("Servo type: %s", S.servoType == SERVO_180 ? "180" : S.servoType == SERVO_270 ? "270" : "continuous");
   appliedServoType = S.servoType;
+}
+
+// An animation is handed over through this slot (newest wins) plus a queued command.
+static std::atomic<anim::Program *> animPending{nullptr};
+bool controlPlayAnim(anim::Program *p, bool fromPersonality) {
+  delete animPending.exchange(p);
+  if (controlCommand(CMD_ANIM_PLAY, 0, fromPersonality ? 1 : 0)) return true;
+  delete animPending.exchange(nullptr);
+  return false;
 }
 
 bool controlCommand(CmdType type, int32_t a, int32_t b) {
@@ -710,24 +846,27 @@ static void runCommand(const Cmd &c) {
     case CMD_MUTE: setMuted(c.a == 2 ? !volumeMuted : c.a != 0); break;  // 0 unmute, 1 mute, 2 toggle
     case CMD_TOGGLE_PERSONALITY: setPersonality(!personalityMode, true); break;
     case CMD_SET_PERSONALITY: setPersonality(c.a != 0, true); break;
-    case CMD_CENTER: if (!personalityMode && !servoContinuous()) { centerCommandActive = true; commandTargetDeg = centerDeg(); } break;
+    case CMD_CENTER: if (animP) animEnd("stopped"); if (!personalityMode && !servoContinuous()) { centerCommandActive = true; commandTargetDeg = centerDeg(); } break;
     case CMD_GOTO_DEG:
       if (servoContinuous()) break;
+      if (animP) animEnd("stopped");
       if (personalityMode) setPersonality(false, false);
       centerCommandActive = true;
       commandTargetDeg = clampTravel(c.a);
       break;
     case CMD_SPIN:                               // a = speed % (-100..100), b = ms; a = 0 and b = 0 stops
       if (!servoContinuous()) break;
+      if (animP) animEnd("stopped");
       if (personalityMode) setPersonality(false, false);
       if (c.a == 0 && c.b <= 0) { crTestActive = false; crTarget = 0.0f; break; }
       crTestActive = true;
       crTestSpeed = clampInt(c.a, -100, 100) / 100.0f;
       crTestUntilMs = millis() + (c.b > 0 ? min((unsigned long)c.b, CR_TEST_MAX_MS) : CR_TEST_DEFAULT_MS);
       break;
-    case CMD_RANDOM_MOVE: randomMove(); break;
+    case CMD_RANDOM_MOVE: if (animP) animEnd("stopped"); randomMove(); break;
     case CMD_DOME_HOLD:                          // a = -1 left, +1 right, 0 release; resent while held
       if (c.a == 0) { webHoldDir = 0; break; }
+      if (animP) animEnd("stopped");
       if (personalityMode) setPersonality(false, false);
       centerCommandActive = false; crTestActive = false;
       webHoldDir = c.a < 0 ? -1 : 1;
@@ -741,6 +880,8 @@ static void runCommand(const Cmd &c) {
       applyVolume();
       break;
     case CMD_REBOOT: delay(200); ESP.restart(); break;
+    case CMD_ANIM_PLAY: { anim::Program *p = animPending.exchange(nullptr); if (p) animBegin(p, c.b == 1); break; }
+    case CMD_ANIM_STOP: animEnd("stopped"); break;
   }
 }
 
@@ -872,7 +1013,7 @@ void controlLoop() {
   int pwmCh3 = readRc(IX_CH3);
   if (volSaveAtMs && (long)(now - volSaveAtMs) >= 0) {   // one flash write after a burst of presses
     volSaveAtMs = 0;
-    if (S.volStartLevel != volumeLevel) { S.volStartLevel = volumeLevel; settingsSave(); logf("Volume %d remembered for next power-up", volumeLevel); }
+    if (animSavedLevel < 0 && S.volStartLevel != volumeLevel) { S.volStartLevel = volumeLevel; settingsSave(); logf("Volume %d remembered for next power-up", volumeLevel); }
   }
   bool rcLost = pwmCh5 < 0 && pwmCh3 < 0;
   if (!rcLost) rcEverSeen = true;
@@ -928,16 +1069,19 @@ void controlLoop() {
   }
 
   // ---- dome ----
-  if (!personalityMode && servoContinuous()) {
+  bool animOn = animUpdate(now);                // an animation drives the dome like an app command
+  if ((!personalityMode || animOn) && servoContinuous()) {
     // Hold CH5 = spin that way, release = ramp to a stop (signal loss releases too).
     updateCh5Arming(pwmCh5Dome);
     int dir = ch5MoveDir != 0 ? ch5MoveDir : webHoldDir;
+    if (dir != 0 && animP) animEnd("taken over");
     if (dir != 0) crTestActive = false;
     if (crTestActive && (long)(now - crTestUntilMs) >= 0) crTestActive = false;
     crTarget = crTestActive ? crTestSpeed : dir * S.crSpeedPct / 100.0f;
-  } else if (!personalityMode) {
+  } else if (!personalityMode || animOn) {
     updateCh5Arming(pwmCh5Dome);
     int dir = ch5MoveDir != 0 ? ch5MoveDir : webHoldDir;
+    if (dir != 0 && animP) animEnd("taken over");
     if (dir != 0) centerCommandActive = false;
     if (pwmCh5 < 0 && S.failsafe == FS_CENTER && !failsafeFired && ch5LastValidMs && (now - ch5LastValidMs) > FAILSAFE_MS) {
       failsafeFired = true;
@@ -964,7 +1108,9 @@ void controlLoop() {
   ControlStatus s{readRc(IX_CH3), readRc(IX_CH4), pwmCh5, currentDegF, (float)targetDeg, (int)S.servoType,
                   crSpeed * 100.0f, personalityMode, volumeLevel, volumeMuted, vinFiltered, lowBattery, storage::soundsOk(),
                   (int)S.motionInput, motionMode, motionActive, now < MOTION_WARMUP_MS,
-                  (motionStarted && personalityMode) ? (int)(((long)(motionUntilMs - now) + 999) / 1000) : -1};
+                  (motionStarted && personalityMode) ? (int)(((long)(motionUntilMs - now) + 999) / 1000) : -1, {0}, 0};
+  if (animP) { strlcpy(s.animName, animP->name, sizeof(s.animName)); s.animMs = now - animStartMs; }
+  else { s.animName[0] = 0; s.animMs = 0; }
   portENTER_CRITICAL(&statusMux);
   status = s;
   portEXIT_CRITICAL(&statusMux);

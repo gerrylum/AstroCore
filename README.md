@@ -11,6 +11,7 @@ Firmware for the AstroCore Pro v2 board (ESP32-S3). It keeps the v1.8 controls a
 - **Any dome servo:** 180°, 270° or continuous rotation.
 - **Saved settings survive firmware updates.**
 - **Favorite sounds:** name any MP3 on the card and play it with one tap on the Wi-Fi page.
+- **Custom animations:** build your own routines from blocks (dome moves, sounds, waits, repeats, OUT2/OUT3) and play them from the app or in personality mode.
 - **No remote needed:** everything the transmitter does is on the Wi-Fi page's Remote card, including holding the dome left/right.
 - **Motion sensor mode:** motion starts personality mode.
 - **Volume up / down / mute** (10 levels) on the page and the transmitter, and **any MP3** as the startup and mode-change sounds.
@@ -56,6 +57,7 @@ Same layout as v1.8, so your existing card works as-is:
 | `/0001.mp3` … `/0130.mp3` | Random and personality sounds. Any number of them, counted automatically, so no `TRACK_MAX_RANDOM` setting is needed. Names may carry text after the number (`0007 whistle.mp3`). |
 | `/02/001.mp3` | Default startup and mode-change sound. You can choose any other file in Settings → Sound (section 7) |
 | `/03/` | **No longer needed.** Volume cues are now generated tones. |
+| `/animations/` | Your animations (made by the Wi-Fi page, see section 7), one small text file each |
 | `/favorites.txt` | Your favorite sounds (made by the Wi-Fi page, see section 7). Can also be edited on a computer: one `Name = /path/file.mp3` line per favorite |
 | `/settings.txt` | Optional settings file, applied at power-up (see section 8) |
 | `/firmware.bin` | Optional firmware update (see section 9) |
@@ -166,6 +168,7 @@ The page has a dark "service panel" look. The small LED strip in the top corner 
 The page shows:
 - **Status:** live battery voltage, mode, dome angle (or spin speed for a continuous servo) and volume, plus a bar for each receiver channel.
 - **Remote:** dome left/right (hold), center, random move, personality mode, motion sensor mode, random and stop sound, volume down, up and mute (see section 5).
+- **Animations:** your own routines, one button each; tap to play (see below).
 - **Favorite sounds:** one button per favorite; tap to play (see below).
 - **Sound files:** everything on the SD card, with upload, rename and delete (see below).
 - **Dome calibration** (180°/270° servos): drag the slider to move the dome, then save that spot as the left endpoint, center or right endpoint.
@@ -179,6 +182,32 @@ The page shows:
 - Up to 40 favorites, names up to 32 characters.
 - The list is saved on the SD card as `/favorites.txt`, so it stays with the sounds it points to. If a favorite's file is no longer on the card, its button is dashed and says so.
 - Tapping a favorite plays it straight away, replacing any sound that's playing. It works in manual and personality mode.
+
+**Animations.** Build your own routines from blocks and play them with one tap. Animations are app only: there is no transmitter shortcut for them.
+- **Make one:** press **+ New animation**, give it a name, and add blocks with **+ Add block**:
+
+  | Block | What it does |
+  |---|---|
+  | **Move dome** | To an angle left or right of center, slow, medium or fast (180°/270° servos) |
+  | **Center dome** | Back to center, at a speed (180°/270° servos) |
+  | **Random move** | Like the Random move button |
+  | **Spin** | At a speed for a time (continuous servos) |
+  | **Play sound** | Any MP3 on the card (▶ previews it) |
+  | **Random sound** | A random numbered sound |
+  | **Stop sound** | Stops the sound that's playing |
+  | **Volume** | Changes the volume for the rest of the animation, then puts it back |
+  | **Wait** | A pause in seconds |
+  | **Repeat** | Runs the blocks inside it 1 to 20 times (repeats can go 3 deep) |
+  | **Move output** | OUT2 or OUT3 to a position from 0° to 180° (500–2500 µs), for whatever you've plugged in. It goes back to its own setting when the animation ends |
+
+- **Then / At the same time:** between two blocks you choose whether the next one waits for the one before to finish (**Then**: a sound until it ends, a dome move until the dome gets there, a wait for its time) or starts with it (**At the same time**). So R2 can scream while his dome whips around.
+- **⋯** on a block moves it up or down, duplicates it or deletes it.
+- **Timeline:** shows when each block runs, with the dome's path, sounds and outputs. Drag the slider under it to see which blocks run when; on a computer there's also a top-down view of the dome. Sound lengths are estimated from file sizes, so the real timing can differ a little.
+- **Play on droid** saves and plays it; **Done** saves and closes. Tap an animation on the card to play it, and tap it again to stop. Using the dome from the transmitter or the page, or the Center or Random move buttons, also stops it.
+- **Also play now and then in personality mode:** in personality mode, some moves are replaced by one of the animations marked this way. How often is set in **Settings → Personality mode → Play an animation instead of a move** (25 % by default; 0 = never).
+- Animations are saved on the SD card in `/animations/`, so they travel with the card. Up to 40 animations, up to 256 blocks each once repeats are counted. If you rename or delete a sound file an animation uses, that block is skipped.
+- A block that doesn't fit your servo type is skipped and says so: Move dome and Center dome on a continuous servo, and Spin on a 180°/270° servo.
+- Playing an animation turns personality mode off, the same as the other dome buttons on the page.
 
 **Sound files.** This card shows every MP3 on the SD card, by folder, with its size and what it's used for (Favorite, Startup sound, Mode sound). Big folders start closed; tap a folder to open it, or type in the search box.
 - **Upload:** pick the folder under **Upload to**, press **Upload MP3s** and choose one or more files. Each file shows its progress. A file with the same name as one already in that folder is skipped, unless you tick **Replace files that have the same name**. Only MP3s can be uploaded.
@@ -232,6 +261,7 @@ Saved settings are kept through firmware updates. A setting added by a newer fir
 - Low-battery voltage (off by default; 10.5 V for 3S LiPo, 11.5 V for 12 V lead-acid)
 - Wi-Fi name, password and timeout
 - Motion sensor input, signal polarity, hold time and power-up state
+- How often personality mode plays one of your animations
 
 ## 9. Updating firmware later
 
@@ -275,6 +305,7 @@ The ESP32 keeps the previous firmware in a second slot, so an interrupted update
 | `control.cpp` | RC inputs, dome motion, personality mode, outputs, battery, LED, USB console (ported from v1.8) |
 | `audio.cpp` | MP3 playback, tones, volume, amplifier control |
 | `settings.cpp` | Settings list, flash storage, SD file import |
+| `anim.cpp` | Animations: file format, checking and loading (played by `control.cpp`) |
 | `favorites.cpp` | Favorite sounds list (`/favorites.txt`) and the SD file list for the page |
 | `sdfiles.cpp` | SD card file manager: list, upload files or a folder, rename, delete, new folder |
 | `storage.cpp` | Mounts the SD card (4-bit, with a 1-bit fallback) |

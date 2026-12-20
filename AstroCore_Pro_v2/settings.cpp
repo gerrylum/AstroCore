@@ -44,6 +44,7 @@ void settingsDefaults(Settings &s) {
   s.persRangeDeg = 55;
   s.persMoveMinMs = 2000;  s.persMoveMaxMs = 10000;
   s.persMinMoveDeg = 10;
+  s.persAnimPct = 25;
   s.persFirstMoveMs = 1800;
   s.persSoundMinMs = 3000; s.persSoundMaxMs = 10000;
   s.persSoundWaitForStop = 1;
@@ -117,6 +118,7 @@ static const SDesc DESC[] = {
   {"persMoveMinMs", "Personality mode", "Shortest pause between moves (ms)", T_INT, OFF(persMoveMinMs), 0, 120000, nullptr, nullptr},
   {"persMoveMaxMs", "Personality mode", "Longest pause between moves (ms)", T_INT, OFF(persMoveMaxMs), 0, 120000, nullptr, "1000/5000 busy, 3000/12000 sleepy."},
   {"persMinMoveDeg", "Personality mode", "Smallest move (°)", T_INT, OFF(persMinMoveDeg), 0, 90, nullptr, nullptr, V_POS},
+  {"persAnimPct", "Personality mode", "Play an animation instead of a move (%)", T_INT, OFF(persAnimPct), 0, 100, nullptr, "How often a personality move is one of your animations marked to play in personality mode. 0 = never."},
   {"crPersSpeedMinPct", "Personality mode", "Slowest spin (%)", T_INT, OFF(crPersSpeedMinPct), 5, 100, nullptr, nullptr, V_CR},
   {"crPersSpeedMaxPct", "Personality mode", "Fastest spin (%)", T_INT, OFF(crPersSpeedMaxPct), 5, 100, nullptr, nullptr, V_CR},
   {"crPersSpinMinMs", "Personality mode", "Shortest spin (ms)", T_INT, OFF(crPersSpinMinMs), 100, 20000, nullptr, "How long each spin lasts, not counting the ramp.", V_CR},

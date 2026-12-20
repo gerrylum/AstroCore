@@ -118,7 +118,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 .fedit .tools{display:flex;gap:4px}.fedit .tools button{padding:7px 10px}
 .fpick{text-align:left;overflow-wrap:anywhere;font-weight:500}.fpick.empty{color:var(--muted)}.fpick small{font-weight:400;color:var(--muted)}.fpick .miss{color:var(--bad)}
 @media (max-width:560px){.fedit{grid-template-columns:1fr}}
-.picker{position:fixed;left:0;right:0;bottom:0;max-height:72vh;display:flex;flex-direction:column;background:var(--card);border-top:1px solid var(--accent);border-radius:8px 8px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.6),0 -1px 14px var(--glow);padding:12px 16px;z-index:10}
+.picker{position:fixed;left:0;right:0;bottom:0;max-height:72vh;display:flex;flex-direction:column;background:var(--card);border-top:1px solid var(--accent);border-radius:8px 8px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.6),0 -1px 14px var(--glow);padding:12px 16px;z-index:40}
 .picker .row{flex-wrap:nowrap}
 #plist{overflow:auto;margin-top:8px;max-width:880px;width:100%;align-self:center}
 .pitem{display:flex;gap:6px;padding:3px 0}.pitem .pname{flex:1;text-align:left;overflow-wrap:anywhere;font-weight:500;display:flex;flex-direction:column}
@@ -138,6 +138,58 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 .pw{display:flex;gap:6px}.pw input{flex:1;min-width:0}.pw button{flex:none}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid var(--seam-hi);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* animations */
+.atiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.atile{text-align:left;display:flex;flex-direction:column;gap:6px;min-height:88px;padding:11px 12px}
+.atile b{font-size:14px;overflow-wrap:anywhere}.atile .m{font:500 11.5px var(--mono);color:var(--muted)}.atile.pri .m{color:var(--accent-fg)}
+.adots{display:flex;gap:3px;flex-wrap:wrap}.adots i{height:6px;border-radius:1px;display:block}
+.apbar{display:block;height:4px;border-radius:2px;background:rgba(6,18,42,.3);overflow:hidden}.apbar i{display:block;height:4px;background:var(--accent-fg)}
+.ed{position:fixed;inset:0;z-index:20;background:var(--bay);overflow:auto;display:flex;flex-direction:column}
+.edh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel-lo);border-bottom:1px solid var(--seam)}
+.edh h2{margin:0;flex:1}.edh h2::after{display:none}
+.edm{width:100%;max-width:1120px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:14px;flex:1}
+.edgrid{display:grid;gap:14px;align-items:start}
+.edprev{display:flex;flex-direction:column;gap:10px}
+@media (min-width:900px){.edgrid{grid-template-columns:minmax(0,460px) minmax(0,1fr)}.edcol{order:1}.edprev{order:2;position:sticky;top:64px}}
+.edf{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 14px 14px;background:var(--panel-lo);border-top:1px solid var(--seam)}
+.edf .pri{flex:1}
+@media (min-width:900px){.edf{justify-content:flex-end}.edf .pri{flex:0 0 auto}}
+.tl{border:1px solid var(--seam);border-radius:6px;background:var(--panel-lo);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.tlg{display:grid;grid-template-columns:44px 1fr;gap:6px 8px;align-items:center;font:11px var(--mono);color:var(--muted)}
+.lane{position:relative;height:14px;background:var(--well);border-radius:2px}.lane.big{height:64px}
+.lane i{position:absolute;top:0;bottom:0;border-radius:2px;display:block;overflow:hidden;white-space:nowrap;font:700 10.5px/14px var(--mono);color:var(--accent-fg);padding:0 4px;box-sizing:border-box;min-width:2px}
+.lane svg{position:absolute;inset:0;width:100%;height:100%}
+.ph{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.6);pointer-events:none}
+.ruler{position:relative;height:13px;font:10.5px var(--mono);color:var(--muted)}.ruler span{position:absolute;transform:translateX(-50%)}
+.dial{display:none}
+@media (min-width:900px){.dial{display:flex;align-items:center;gap:14px}}
+.blks{display:flex;flex-direction:column;gap:8px}
+.blk{border:1px solid;border-radius:6px;padding:10px 10px 12px;display:flex;flex-direction:column;gap:10px}
+.blk.k-dome{border-color:rgba(76,141,255,.55);background:rgba(76,141,255,.08)}.blk.k-snd{border-color:rgba(61,220,151,.5);background:rgba(61,220,151,.07)}
+.blk.k-time{border-color:rgba(255,181,71,.5);background:rgba(255,181,71,.06)}.blk.k-out{border-color:rgba(183,156,255,.55);background:rgba(183,156,255,.08)}
+.blk.live{outline:2px solid var(--ink);outline-offset:1px}.blk.bad{outline:2px solid var(--bad);outline-offset:1px}
+.bh{display:flex;align-items:center;gap:10px}.bh b{font:700 14px var(--mono);flex:1}
+.bico{width:30px;height:30px;border-radius:5px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--accent-fg)}
+.k-dome>.bh>.bico{background:#4C8DFF}.k-snd>.bh>.bico{background:#3DDC97}.k-time>.bh>.bico{background:#FFB547}.k-out>.bh>.bico{background:#B79CFF}
+.bm{padding:6px 10px}
+.bmenu{display:flex;flex-wrap:wrap;gap:6px}.bmenu button{padding:7px 10px;font-size:12px}
+.bf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.bf .lbl{font:700 13px var(--mono);min-width:86px;text-align:right}
+.bf select,.bf input[type=number]{width:auto;min-width:90px}
+.rbody{margin-left:12px;padding-left:12px;border-left:2px dashed rgba(255,181,71,.45);display:flex;flex-direction:column;gap:8px}
+.joint{display:flex;justify-content:center;margin:-2px 0}
+.seg{font:600 11.5px var(--mono);padding:7px 10px;border-radius:0;background:var(--panel-lo);color:var(--muted);box-shadow:none;min-height:34px}
+.seg:first-child{border-radius:4px 0 0 4px}.seg:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
+.seg.on{background:#24427A;color:var(--ink);border-color:#5A7DB8}
+.addb{background:transparent;border-style:dashed;box-shadow:none;color:#A9C6FF;width:100%}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:86vh;overflow:auto;background:linear-gradient(180deg,var(--panel),var(--panel-lo));border-top:1px solid var(--seam-hi);border-radius:12px 12px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.6);padding:10px 14px 18px}
+@media (min-width:700px){.sheet{left:50%;right:auto;width:640px;transform:translateX(-50%)}}
+.shade{position:fixed;inset:0;z-index:25;background:rgba(3,8,18,.6)}
+.cat{font:700 12px var(--mono);letter-spacing:.04em;color:var(--muted);margin:10px 0 6px;display:flex;align-items:center;gap:8px}
+.cat i{width:8px;height:8px;border-radius:2px;display:block}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.opt{display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;padding:8px 10px}
+.opt span{display:flex;flex-direction:column}.opt small{font:400 12px system-ui,sans-serif;color:var(--muted)}
 /* check for updates */
 .upd{padding:12px;border:1px solid var(--seam);border-radius:5px;background:var(--well);margin-bottom:12px}
 .upd .hst+.note{margin-top:4px}
@@ -184,6 +236,40 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
   <button id="muteBtn" class="vb" onclick="cmd('mute',2)" aria-label="Mute" aria-pressed="false" title="Mute"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5h3.5l5-4.5v14l-5-4.5H3.5z" fill="currentColor"/><path d="M16 9.5l5.5 5M21.5 9.5l-5.5 5"/></svg></button>
  </div>
 </section>
+
+<section class="card" id="animCard">
+ <div class="row" style="justify-content:space-between"><h2 style="margin:0">Animations</h2><button id="animEditBtn" onclick="animEditToggle()">Edit</button></div>
+ <div id="animTiles" class="atiles" style="margin-top:12px"></div>
+ <div class="row" style="margin-top:10px"><button class="pri" style="flex:1" onclick="edOpen(-1)">+ New animation</button></div>
+ <p class="note" id="animNote" style="margin:10px 0 0">Tap one to play it on the droid; tap again to stop. Animations marked <b>in personality</b> also play now and then in personality mode.</p>
+</section>
+
+<div class="ed" id="ed" hidden role="dialog" aria-label="Edit animation">
+ <div class="edh"><button onclick="edBack()" aria-label="Back to animations">‹ Back</button><h2 id="edTitle">Edit animation</h2><span class="note" id="edState" style="margin:0"></span></div>
+ <div class="edm">
+  <label class="note" style="display:flex;flex-direction:column;gap:6px;margin:0">Name<input id="edName" maxlength="32" oninput="edNameIn(this.value)"></label>
+  <div class="edgrid">
+   <div class="edprev">
+    <div class="tl" id="edTl"></div>
+    <div class="row" style="flex-wrap:nowrap"><input type="range" id="edScrub" min="0" max="1000" value="0" aria-label="Preview position" oninput="edScrubIn(this.value)" style="flex:1"><span class="note" id="edScrubT" style="margin:0;min-width:84px;text-align:right">0.0 s</span></div>
+    <div class="dial" id="edDial"></div>
+    <p class="note" style="margin:0">The timeline is worked out from the blocks: sound lengths are estimated from file sizes, and real moves depend on your servo. Drag the slider to see which blocks are running when.</p>
+   </div>
+   <div class="edcol">
+    <div class="blks" id="edBlocks"></div>
+    <button class="addb" style="margin-top:8px" onclick="sheetOpen(0)">+ Add block</button>
+    <label class="row" style="flex-wrap:nowrap;margin-top:14px;font-size:14px"><input type="checkbox" id="edPers" onchange="edPersIn(this.checked)">Also play now and then in personality mode</label>
+    <button id="edDel" onclick="edDelete()" style="margin-top:12px;color:#FF8A92;border-color:#5A2A36;background:transparent;box-shadow:none">Delete animation</button>
+   </div>
+  </div>
+ </div>
+ <div class="edf"><button class="pri" onclick="edPlay()">▶ Play on droid</button><button onclick="edDone()">Done</button></div>
+</div>
+<div class="shade" id="shade" hidden onclick="sheetClose()"></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-label="Add a block">
+ <div class="row" style="justify-content:space-between"><h2 style="margin:0">Add a block</h2><button onclick="sheetClose()">Close</button></div>
+ <div id="sheetBody"></div>
+</div>
 
 <section class="card" id="favCard">
  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Favorite sounds</h2><button id="favEditBtn" onclick="favEdit()">Edit</button></div>
@@ -531,9 +617,270 @@ async function poll(){
   else if(s.homeState==='connecting')c.push(`<span class="chip">Joining ${esc(s.homeSsid)}…</span>`);
   else if(s.homeState==='trying')c.push(`<span class="chip">Trying ${esc(s.trySsid)}…</span>`);
   else if(s.homeState==='failed')c.push(`<span class="chip warn">Home Wi-Fi not found</span>`);
+  if(s.anim)c.push(`<span class="chip ok">Animation: ${esc(s.anim)}</span>`);
+  animStatus(s);
   homeBox(s);
   $('chips').innerHTML=c.join('');
  }catch(e){S.down=true;$('chips').innerHTML='<span class="chip bad">Board not responding</span>'}
+}
+// ---- animations: blocks on the page, /animations/*.txt on the SD card, played by the board ----
+const AK={sound:'snd',random:'snd',stop:'snd',volume:'snd',move:'dome',center:'dome',randommove:'dome',spin:'dome',wait:'time',repeat:'time',out:'out'};
+const ACOL={dome:'#4C8DFF',snd:'#3DDC97',time:'#FFB547',out:'#B79CFF'};
+const ANAME={sound:'Play sound',random:'Random sound',stop:'Stop sound',volume:'Volume',move:'Move dome',center:'Center dome',randommove:'Random move',spin:'Spin',wait:'Wait',repeat:'Repeat',out:'Move output'};
+const SV='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+const AI={spk:SV+'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>',
+ shuf:SV+'<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
+ sq:SV+'<rect x="6" y="6" width="12" height="12" rx="1"/></svg>',
+ vol:SV+'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg>',
+ dome:SV+'<path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l-4-5"/></svg>',
+ ctr:SV+'<path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16V8"/></svg>',
+ spin:SV+'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+ clk:SV+'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>',
+ rep:SV+'<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',
+ out:SV+'<rect x="4" y="9" width="16" height="10" rx="2"/><path d="M12 9V3M9 6l3-3 3 3"/></svg>'};
+const AICO={sound:AI.spk,random:AI.shuf,stop:AI.sq,volume:AI.vol,move:AI.dome,center:AI.ctr,randommove:AI.shuf,spin:AI.spin,wait:AI.clk,repeat:AI.rep,out:AI.out};
+let anims=null,animEdit=false,animPlayKey='',ed=null,edSeq=1,edMenuId=0,sheetTo=0,edT=-1;
+const fmtS=x=>String(Math.round(x*100)/100);
+function sv(k,d){const x=schema.find(e=>e.key===k);return x&&x.value!==undefined&&x.value!==''?+x.value:d}
+
+function animParse(text){
+ const a={name:'Animation',pers:false,blocks:[]},stack=[a.blocks];
+ String(text).split('\n').forEach(raw=>{
+  let l=raw.replace(/\t/g,' ').trim();if(!l||l[0]==='#')return;
+  const eq=l.indexOf('=');
+  if(eq>0&&stack.length===1&&!a.blocks.length){const k=l.slice(0,eq).trim(),v=l.slice(eq+1).trim();
+   if(k==='name'){a.name=v;return}if(k==='personality'){a.pers=v==='1'||v==='yes'||v==='true';return}}
+  let w=false;if(l[0]==='&'){w=true;l=l.slice(1).trim()}
+  const p=l.split(/ +/),c=p[0].toLowerCase(),b={id:edSeq++,t:c,w:w};
+  if(c==='end'){if(stack.length>1)stack.pop();return}
+  if(c==='sound')b.path=l.indexOf(' ')>0?l.slice(l.indexOf(' ')+1).trim():'';
+  else if(c==='move'){b.deg=+p[1]||0;b.speed=p[2]||'medium'}
+  else if(c==='center')b.speed=p[1]||'medium';
+  else if(c==='spin'){b.pct=+p[1]||0;b.sec=+p[2]||1}
+  else if(c==='wait')b.sec=+p[1]||1;
+  else if(c==='volume')b.n=+p[1]||6;
+  else if(c==='out'){b.n=+p[1]===3?3:2;b.deg=p[2]!==undefined?+p[2]:90}
+  else if(c==='repeat'){b.n=+p[1]||2;b.body=[]}
+  else if(['random','stop','randommove'].indexOf(c)<0)return;
+  stack[stack.length-1].push(b);if(c==='repeat')stack.push(b.body);
+ });
+ return a;
+}
+function animText(a){
+ const L=['name = '+a.name.replace(/[\r\n]+/g,' ').trim(),'personality = '+(a.pers?1:0)];
+ const put=(bs,ind)=>bs.forEach((b,i)=>{let s=b.t;
+  if(b.t==='sound')s+=' '+b.path;else if(b.t==='move')s+=' '+Math.round(b.deg)+' '+b.speed;else if(b.t==='center')s+=' '+b.speed;
+  else if(b.t==='spin')s+=' '+Math.round(b.pct)+' '+fmtS(b.sec);else if(b.t==='wait')s+=' '+fmtS(b.sec);else if(b.t==='volume')s+=' '+b.n;
+  else if(b.t==='out')s+=' '+b.n+' '+Math.round(b.deg);else if(b.t==='repeat')s+=' '+b.n;
+  L.push(ind+(b.w&&i>0?'& ':'')+s);if(b.t==='repeat'){put(b.body,ind+'  ');L.push(ind+'end')}});
+ put(a.blocks,'');return L.join('\n')+'\n';
+}
+function sndLen(p){const f=sd&&sd.files?sd.files.find(x=>x.p===p):null;return f&&f.s?Math.max(.3,Math.min(120,f.s*8/128000)):1.5}
+// Works out when each block runs, the way the board plays them.
+function animSim(a){
+ const st=sv('servoType',1),cont=st===2,ctr=sv('centerDeg',st===0?90:135),trav=st===0?180:270,rs=sv('rightEndDeg',trav)>=sv('leftEndDeg',0)?1:-1;
+ const vmax=sv('maxVelDps',60),acc=sv('accelDps2',180),ramp=sv('crRampMs',600)/1000,spd={slow:.35,medium:.65,fast:1};
+ const steps=[];const flat=(bs,fw)=>bs.forEach((b,i)=>{const w=(i>0&&b.w)||(i===0&&fw);if(b.t==='repeat'){for(let k=0;k<b.n;k++)flat(b.body,k===0&&w)}else steps.push({b:b,w:w})});
+ flat(a.blocks,false);
+ const segs=[{t0:0,t1:0,from:ctr,to:ctr}];
+ const angAt=t=>{let g=segs[0];for(const x of segs)if(x.t0<=t)g=x;if(t>=g.t1)return g.to;const u=(t-g.t0)/(g.t1-g.t0),e=u<.5?2*u*u:1-2*(1-u)*(1-u);return g.from+(g.to-g.from)*e};
+ const trapT=(d,f)=>{const v=Math.max(5,vmax*f),A=Math.max(20,acc*(0.5+0.6*f));if(d<=0)return 0;return d<v*v/A?2*Math.sqrt(d/A):d/v+v/A};
+ const res=[];let ps=0,pe=0;
+ steps.forEach((x,i)=>{const b=x.b,s=i===0?0:(x.w?ps:pe);let d=0;
+  if(b.t==='sound')d=b.path?sndLen(b.path):0;else if(b.t==='random')d=1.5;else if(b.t==='wait')d=b.sec;else if(b.t==='out')d=.5;
+  else if(b.t==='spin')d=cont?b.sec+ramp*Math.abs(b.pct)/100:0;
+  else if(b.t==='move'||b.t==='center'||b.t==='randommove'){
+   if(!cont){const from=angAt(s),r=sv('persRangeDeg',55);
+    const to=b.t==='center'?ctr:b.t==='move'?Math.max(0,Math.min(trav,ctr+rs*b.deg)):Math.max(0,Math.min(trav,from>ctr?ctr-r*.6:ctr+r*.6));
+    d=trapT(Math.abs(to-from),b.t==='randommove'?.7:(spd[b.speed]||.65));segs.push({t0:s,t1:s+d,from:from,to:to})}
+   else if(b.t==='randommove')d=1.5+ramp}
+  res.push({b:b,s:s,e:s+d});ps=s;pe=s+d});
+ const end=res.length?res[res.length-1].e:0;
+ return {steps:res,end:end,total:Math.max(.5,end,...res.map(r=>r.e)),angAt:angAt,cont:cont,ctr:ctr,trav:trav,rs:rs};
+}
+function animCount(bs){let n=0;bs.forEach(b=>{n+=b.t==='repeat'?b.n*animCount(b.body):1});return n}
+function animBlocks(bs){let n=0;bs.forEach(b=>{n+=1+(b.body?animBlocks(b.body):0)});return n}
+
+// ---- card ----
+async function animsLoad(){
+ try{const r=await (await fetch('/api/anims')).json();anims=r.map(x=>{const a=animParse(x.t);a.f=x.f;return a})}catch(e){anims=null}
+ animPlayKey='';animsRender();
+}
+function animEditToggle(){animEdit=!animEdit;$('animEditBtn').classList.toggle('on',animEdit);$('animEditBtn').textContent=animEdit?'Done':'Edit';animPlayKey='';animsRender()}
+function animsRender(){
+ const g=$('animTiles'),n=$('animNote');
+ if(!S.sd){g.innerHTML='<p class="note" style="margin:0;grid-column:1/-1">Insert an SD card to make animations. They are saved on the card.</p>';return}
+ if(!anims){g.innerHTML='<p class="note" style="margin:0;grid-column:1/-1">Loading…</p>';return}
+ n.innerHTML=animEdit?'Tap an animation to change it.':'Tap one to play it on the droid; tap again to stop. Animations marked <b>in personality</b> also play now and then in personality mode.';
+ if(!anims.length){g.innerHTML='<p class="note" style="margin:0;grid-column:1/-1">No animations yet. Press <b>+ New animation</b> and build one from blocks: dome moves, sounds, waits and outputs.</p>';return}
+ g.innerHTML=anims.map((a,i)=>{
+  const m=animSim(a),play=!animEdit&&S.anim===a.name,cnt=animBlocks(a.blocks);
+  const dots=a.blocks.slice(0,8).map(b=>`<i style="width:${b.t==='repeat'?18:10+Math.min(24,Math.round(((animSim({blocks:[b]}).end)||.3)*8))}px;background:${ACOL[AK[b.t]]}"></i>`).join('');
+  return `<button class="atile${play?' pri':''}" data-i="${i}" onclick="animTap(+this.dataset.i)"><b>${esc(a.name)}</b>`+
+   (play?`<span class="m" id="apT">${(S.animMs/1000).toFixed(1)} of ${m.end.toFixed(1)} s</span><span class="apbar"><i id="apBar" style="width:${Math.min(100,S.animMs/10/m.end)}%"></i></span><span class="m">Tap to stop</span>`:
+   `<span class="m">${animEdit?'Edit':m.end.toFixed(1)+' s · '+cnt+' block'+(cnt===1?'':'s')+(a.pers?' · in personality':'')}</span><span class="adots" aria-hidden="true">${dots}</span>`)+'</button>';
+ }).join('');
+}
+function animStatus(s){
+ const key=s.sd+'|'+(animEdit?'':s.anim);
+ if(key!==animPlayKey){animPlayKey=key;if(s.sd&&!anims)animsLoad();else animsRender()}
+ else if(s.anim&&anims){const a=anims.find(x=>x.name===s.anim);if(a&&$('apBar')){const e=animSim(a).end;$('apBar').style.width=Math.min(100,s.animMs/10/e)+'%';$('apT').textContent=(s.animMs/1000).toFixed(1)+' of '+e.toFixed(1)+' s'}}
+ if(ed&&!$('ed').hidden&&!ed.dirty&&s.anim===ed.a.name&&ed.f){edT=s.animMs/1000;edPlayhead(true)}
+ else if(ed&&edT>=0&&ed.live){ed.live=false;edT=-1;edPlayhead(false)}
+}
+async function animTap(i){
+ const a=anims[i];if(!a)return;
+ if(animEdit){edOpen(i);return}
+ const r=S.anim===a.name?await post('/api/anims/stop'):await post('/api/anims/play',{f:a.f});
+ if(!r.ok)toast(r.error||'Could not play it');poll();
+}
+
+// ---- editor ----
+function edOpen(i){
+ const src=i>=0?anims[i]:null;
+ ed={f:src?src.f:'',a:src?animParse(animText(src)):{name:'New animation',pers:false,blocks:[]},dirty:!src,live:false};
+ edMenuId=0;edT=-1;
+ $('edTitle').textContent=src?'Edit animation':'New animation';$('edName').value=ed.a.name;$('edPers').checked=ed.a.pers;$('edDel').hidden=!src;
+ $('ed').hidden=false;document.body.style.overflow='hidden';
+ edRender();edState();$('ed').scrollTop=0;
+ if(!src)$('edName').select();
+}
+function edClose(){$('ed').hidden=true;document.body.style.overflow='';ed=null;sheetClose();closePicker()}
+function edState(){$('edState').textContent=!ed?'':ed.saving?'Saving…':ed.dirty?(ed.f?'Not saved':'New'):'Saved';$('edState').style.color=ed&&!ed.dirty?'var(--ok)':''}
+function edChanged(){ed.dirty=true;edState();edTimeline()}
+function edNameIn(v){ed.a.name=v;edChanged()}
+function edPersIn(v){ed.a.pers=v;edChanged()}
+function edFind(id,list,parent){list=list||ed.a.blocks;for(let i=0;i<list.length;i++){const b=list[i];if(b.id===id)return {b:b,list:list,i:i,parent:parent||null};if(b.body){const r=edFind(id,b.body,b);if(r)return r}}return null}
+function degLbl(d){d=Math.round(d);return d===0?'Center':d<0?(-d)+'° left':d+'° right'}
+function spinLbl(p){p=Math.round(p);return p===0?'Stopped':Math.abs(p)+'% '+(p<0?'left':'right')}
+function blkBody(b){
+ const st=sv('servoType',1),cont=st===2,ctr=sv('centerDeg',st===0?90:135),trav=st===0?180:270,rs=sv('rightEndDeg',trav)>=sv('leftEndDeg',0)?1:-1;
+ const id=b.id,spdSel=`<select data-id="${id}" data-f="speed" onchange="edField(this)" aria-label="Speed">${['slow','medium','fast'].map(x=>`<option value="${x}"${b.speed===x?' selected':''}>${x[0].toUpperCase()+x.slice(1)}</option>`).join('')}</select>`;
+ const skip=t=>`<p class="note" style="margin:0">${t}</p>`;
+ switch(b.t){
+  case 'sound':return `<div class="row" style="flex-wrap:nowrap"><button style="flex:1;text-align:left;overflow-wrap:anywhere" data-id="${id}" onclick="edPickSound(+this.dataset.id)">${b.path?esc(base(b.path)):'Choose a sound…'}</button><button aria-label="Preview sound" ${b.path?'':'disabled'} data-p="${esc(b.path||'')}" onclick="preview(this.dataset.p)">▶</button></div>`;
+  case 'move':{const lo=rs>0?-ctr:-(trav-ctr),hi=rs>0?trav-ctr:ctr;
+   return (cont?skip('Skipped: a continuous servo can\'t go to an angle. Use Spin.'):'')+`<div class="bf"><input type="range" min="${lo}" max="${hi}" value="${b.deg}" data-id="${id}" data-f="deg" oninput="edField(this)" aria-label="Angle from center"><span class="lbl" id="lb${id}">${degLbl(b.deg)}</span></div><div class="bf"><span class="note" style="margin:0">Speed</span>${spdSel}</div>`}
+  case 'center':return (cont?skip('Skipped: a continuous servo has no center.'):'')+`<div class="bf"><span class="note" style="margin:0">Speed</span>${spdSel}</div>`;
+  case 'randommove':return skip(cont?'One random spin, using the personality spin settings.':'To a random spot in the personality roaming range, at a random speed.');
+  case 'spin':return (cont?'':skip('Skipped: only continuous rotation servos spin.'))+`<div class="bf"><input type="range" min="-100" max="100" value="${b.pct}" data-id="${id}" data-f="pct" oninput="edField(this)" aria-label="Spin speed"><span class="lbl" id="lb${id}">${spinLbl(b.pct)}</span></div><div class="bf"><span class="note" style="margin:0">For (seconds)</span><input type="number" min="0.1" max="30" step="0.1" value="${b.sec}" data-id="${id}" data-f="sec" oninput="edField(this)" aria-label="Seconds"></div>`;
+  case 'wait':return `<div class="bf"><span class="note" style="margin:0">Seconds</span><input type="number" min="0.05" max="60" step="0.1" value="${b.sec}" data-id="${id}" data-f="sec" oninput="edField(this)" aria-label="Seconds"></div>`;
+  case 'volume':return `<div class="bf"><span class="note" style="margin:0">Level for the rest of the animation</span><select data-id="${id}" data-f="n" onchange="edField(this)" aria-label="Volume level">${[1,2,3,4,5,6,7,8,9,10].map(x=>`<option${b.n===x?' selected':''}>${x}</option>`).join('')}</select></div>`;
+  case 'out':return `<div class="bf"><span class="note" style="margin:0">Output</span><select data-id="${id}" data-f="n" onchange="edField(this)" aria-label="Output"><option value="2"${b.n===2?' selected':''}>OUT2</option><option value="3"${b.n===3?' selected':''}>OUT3</option></select></div><div class="bf"><input type="range" min="0" max="180" value="${b.deg}" data-id="${id}" data-f="deg" oninput="edField(this)" aria-label="Position"><span class="lbl" id="lb${id}">${Math.round(b.deg)}°</span></div><p class="note" style="margin:0">For whatever is plugged into OUT${b.n}. It goes back to its own setting when the animation ends.</p>`;
+  case 'repeat':return `<div class="bf"><span class="note" style="margin:0">Times</span><select data-id="${id}" data-f="n" onchange="edField(this)" aria-label="Times">${Array.from({length:20},(_,k)=>k+1).map(x=>`<option${b.n===x?' selected':''}>${x}</option>`).join('')}</select></div><div class="rbody">${blkList(b.body)}<button class="addb" data-id="${id}" onclick="sheetOpen(+this.dataset.id)">+ Add block inside</button></div>`;
+  case 'random':return skip('A random numbered sound from the card.');
+  case 'stop':return skip('Stops the sound that\'s playing.');
+ }
+ return '';
+}
+function blkList(list){
+ return list.map((b,i)=>{
+  const j=i>0?`<div class="joint" role="group" aria-label="When ${ANAME[b.t]} starts"><button class="seg${b.w?'':' on'}" aria-pressed="${!b.w}" data-id="${b.id}" onclick="edJoint(+this.dataset.id,false)">Then</button><button class="seg${b.w?' on':''}" aria-pressed="${!!b.w}" data-id="${b.id}" onclick="edJoint(+this.dataset.id,true)">At the same time</button></div>`:'';
+  const menu=edMenuId===b.id?`<div class="bmenu"><button data-id="${b.id}" onclick="edMove(+this.dataset.id,-1)" ${i===0?'disabled':''}>Move up</button><button data-id="${b.id}" onclick="edMove(+this.dataset.id,1)" ${i===list.length-1?'disabled':''}>Move down</button><button data-id="${b.id}" onclick="edDup(+this.dataset.id)">Duplicate</button><button data-id="${b.id}" onclick="edRemove(+this.dataset.id)" style="color:#FF8A92">Delete</button></div>`:'';
+  return j+`<div class="blk k-${AK[b.t]}" id="blk${b.id}"><div class="bh"><span class="bico">${AICO[b.t]}</span><b>${ANAME[b.t]}</b><button class="bm" aria-label="Options for ${ANAME[b.t]}" aria-expanded="${edMenuId===b.id}" data-id="${b.id}" onclick="edMenu(+this.dataset.id)">⋯</button></div>${menu}${blkBody(b)}</div>`;
+ }).join('');
+}
+function edRender(){
+ const L=$('edBlocks');
+ L.innerHTML=ed.a.blocks.length?blkList(ed.a.blocks):'<p class="note" style="margin:0">No blocks yet. Press <b>+ Add block</b> to start: move the dome, play a sound, wait, repeat.</p>';
+ edTimeline();
+}
+function edField(el){
+ const r=edFind(+el.dataset.id);if(!r)return;const b=r.b,f=el.dataset.f;
+ b[f]=f==='speed'?el.value:+el.value;
+ const lb=$('lb'+b.id);if(lb)lb.textContent=b.t==='move'?degLbl(b.deg):b.t==='spin'?spinLbl(b.pct):Math.round(b.deg)+'°';
+ if(b.t==='out'&&f==='n')edRender();if(b.t==='repeat')edTimeline();
+ edChanged();
+}
+function edJoint(id,w){const r=edFind(id);if(!r)return;r.b.w=w;edMenuId=0;edRender();edChanged()}
+function edMenu(id){edMenuId=edMenuId===id?0:id;edRender()}
+function edMove(id,d){const r=edFind(id);if(!r)return;const j=r.i+d;if(j<0||j>=r.list.length)return;r.list.splice(r.i,1);r.list.splice(j,0,r.b);edRender();edChanged()}
+function reid(b){b.id=edSeq++;if(b.body)b.body.forEach(reid);return b}
+function edDup(id){const r=edFind(id);if(!r)return;const c=reid(JSON.parse(JSON.stringify(r.b)));c.w=false;r.list.splice(r.i+1,0,c);edMenuId=0;edRender();edChanged()}
+function edRemove(id){const r=edFind(id);if(!r)return;r.list.splice(r.i,1);edMenuId=0;edRender();edChanged()}
+async function edPickSound(id){
+ if(!S.sd){toast('Insert an SD card first');return}
+ if(await ensureFiles())openPicker(-1,p=>{const r=edFind(id);if(r){r.b.path=p;edRender();edChanged()}});
+}
+function sheetOpen(to){
+ sheetTo=to;const cont=sv('servoType',1)===2;
+ const o=(t,sub,dis)=>`<button class="opt k-${AK[t]}" ${dis?'disabled':''} data-t="${t}" onclick="edAdd(this.dataset.t)"><span class="bico" style="background:${dis?'#5D6E8C':ACOL[AK[t]]}">${AICO[t]}</span><span><b>${ANAME[t]}</b><small>${sub}</small></span></button>`;
+ const cat=(c,t)=>`<p class="cat"><i style="background:${ACOL[c]}"></i>${t}</p>`;
+ $('sheetBody').innerHTML=cat('dome','Dome')+'<div class="opts">'+o('move',cont?'180°/270° servos only':'To an angle, at a speed',cont)+o('center',cont?'180°/270° servos only':'Back to the front',cont)+o('randommove','Anywhere in range')+o('spin',cont?'At a speed, for a time':'Continuous servos only',!cont)+'</div>'+
+  cat('snd','Sound')+'<div class="opts">'+o('sound','Any MP3 on the card')+o('random','From the numbered set')+o('stop','Cut it short')+o('volume','For this animation')+'</div>'+
+  cat('time','Timing')+'<div class="opts">'+o('wait','A pause, in seconds')+o('repeat','Blocks inside, N times')+'</div>'+
+  cat('out','Outputs')+'<div class="opts">'+o('out','OUT2 or OUT3 to a position')+'</div>';
+ $('sheet').hidden=$('shade').hidden=false;
+}
+function sheetClose(){$('sheet').hidden=$('shade').hidden=true}
+function edAdd(t){
+ const b={id:edSeq++,t:t,w:false};
+ if(t==='sound')b.path='';else if(t==='move'){b.deg=30;b.speed='medium'}else if(t==='center')b.speed='medium';else if(t==='spin'){b.pct=50;b.sec=2}
+ else if(t==='wait')b.sec=1;else if(t==='volume')b.n=S.volLevel||6;else if(t==='out'){b.n=2;b.deg=90}else if(t==='repeat'){b.n=2;b.body=[]}
+ const r=sheetTo?edFind(sheetTo):null;(r&&r.b.body?r.b.body:ed.a.blocks).push(b);
+ sheetClose();edMenuId=0;edRender();edChanged();
+ const el=$('blk'+b.id);if(el)el.scrollIntoView({block:'nearest'});
+ if(t==='sound')edPickSound(b.id);
+}
+function edMissingSound(list){for(const b of list){if(b.t==='sound'&&!b.path)return b;if(b.body){const x=edMissingSound(b.body);if(x)return x}}return null}
+async function edSave(){
+ if(!ed.a.name.trim()){toast('Give it a name');$('edName').focus();return false}
+ if(!ed.a.blocks.length){toast('Add at least one block');return false}
+ const ms=edMissingSound(ed.a.blocks);if(ms){toast('Choose a sound for every Play sound block');const el=$('blk'+ms.id);if(el){el.classList.add('bad');el.scrollIntoView({block:'center'});setTimeout(()=>el.classList.remove('bad'),2500)}return false}
+ if(animCount(ed.a.blocks)>256){toast('Too long: at most 256 blocks once repeats are counted');return false}
+ const t=animText(ed.a);
+ if(new Blob([t]).size>4096){toast('Too long to save. Remove some blocks.');return false}
+ ed.saving=true;edState();
+ const r=await post('/api/anims/save',{f:ed.f,t:t}).catch(()=>({ok:false}));
+ ed.saving=false;
+ if(!r.ok){edState();toast(r.error||'Could not save');return false}
+ ed.f=r.f;ed.dirty=false;edState();$('edDel').hidden=false;$('edTitle').textContent='Edit animation';animsLoad();
+ return true;
+}
+async function edDone(){if(ed.dirty&&!(ed.a.blocks.length===0&&!ed.f)){if(!await edSave())return}edClose()}
+function edBack(){if(ed.dirty&&ed.a.blocks.length&&!confirmBox('Leave without saving your changes?'))return;edClose()}
+async function edPlay(){
+ if(ed.dirty&&!await edSave())return;
+ const r=await post('/api/anims/play',{f:ed.f}).catch(()=>({ok:false}));
+ if(!r.ok){toast(r.error||'Could not play it');return}
+ ed.live=true;poll();
+}
+async function edDelete(){
+ if(!ed.f||!confirmBox('Delete "'+ed.a.name+'"? This can\'t be undone.'))return;
+ const r=await post('/api/anims/delete',{f:ed.f}).catch(()=>({ok:false}));
+ if(!r.ok){toast(r.error||'Could not delete it');return}
+ toast('Deleted');edClose();animsLoad();
+}
+// ---- timeline preview ----
+function edTimeline(){
+ if(!ed)return;const m=animSim(ed.a),T=m.total,P=t=>(Math.max(0,Math.min(1,t/T))*100).toFixed(2);ed.sim=m;
+ const lane=(lbl,inner,cls)=>`<span>${lbl}</span><div class="lane${cls||''}">${inner}<span class="ph" hidden></span></div>`;
+ const bar=(r,col,txt)=>`<i style="left:${P(r.s)}%;width:${(Math.max(.4,(r.e-r.s)/T*100)).toFixed(2)}%;background:${col}">${txt||''}</i>`;
+ let dome;
+ if(!m.cont){
+  const N=160;let dev=30;const pts=[];
+  for(let k=0;k<=N;k++){const a=m.angAt(T*k/N)-m.ctr;dev=Math.max(dev,Math.abs(a));pts.push(a)}
+  const H=64,y=a=>(H/2-(a*m.rs)/dev*(H/2-5)).toFixed(1);
+  dome=lane('Dome',`<svg viewBox="0 0 1000 ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="${H/2}" x2="1000" y2="${H/2}" stroke="#253A5E" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/><polyline points="${pts.map((a,k)=>(k*1000/N).toFixed(1)+','+y(a)).join(' ')}" fill="none" stroke="#4C8DFF" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><b style="position:absolute;right:4px;top:1px;font:10px var(--mono);color:#5D7194">right</b><b style="position:absolute;right:4px;bottom:1px;font:10px var(--mono);color:#5D7194">left</b>`,' big');
+ }else dome=lane('Dome',m.steps.filter(r=>(r.b.t==='spin'||r.b.t==='randommove')&&r.e>r.s).map(r=>bar(r,'#4C8DFF',r.b.t==='spin'?spinLbl(r.b.pct):'random')).join(''));
+ const snd=lane('Sound',m.steps.filter(r=>(r.b.t==='sound'||r.b.t==='random')&&r.e>r.s).map(r=>bar(r,'#3DDC97',r.b.t==='random'?'random':esc(base(r.b.path).replace(/\.mp3$/i,'')))).join(''));
+ const outs=[2,3].filter(n=>m.steps.some(r=>r.b.t==='out'&&r.b.n===n)).map(n=>{const os=m.steps.filter(r=>r.b.t==='out'&&r.b.n===n);
+  return lane('OUT'+n,os.map((r,k)=>bar({s:r.s,e:k+1<os.length?os[k+1].s:Math.max(r.e,m.end)},'rgba(183,156,255,.75)',Math.round(r.b.deg)+'°')).join(''))}).join('');
+ const step=T>30?10:T>12?5:T>5?2:1,ticks=[];for(let t=0;t<=T+1e-6;t+=step)ticks.push(`<span style="left:${P(t)}%">${t}${t===0?' s':''}</span>`);
+ $('edTl').innerHTML=`<div class="row" style="justify-content:space-between;font:12px var(--mono);color:var(--muted)"><span>Timeline</span><b style="color:var(--ink)">${m.end.toFixed(1)} s</b></div><div class="tlg"><span></span><div class="ruler">${ticks.join('')}</div>${dome}${snd}${outs}</div>`;
+ edPlayhead(edT>=0);
+}
+function edScrubIn(v){if(!ed||!ed.sim)return;ed.live=false;edT=v/1000*ed.sim.total;edPlayhead(true)}
+function edPlayhead(on){
+ if(!ed||!ed.sim)return;const m=ed.sim,t=Math.max(0,edT);
+ document.querySelectorAll('#edTl .ph').forEach(p=>{p.hidden=!on;p.style.left='calc('+(Math.min(1,t/m.total)*100).toFixed(2)+'% - 1px)'});
+ $('edScrubT').textContent=on?t.toFixed(1)+' s':'';
+ if(on&&ed.live)$('edScrub').value=Math.round(Math.min(1,t/m.total)*1000);
+ const live={};if(on)m.steps.forEach(r=>{if(t>=r.s&&t<Math.max(r.e,r.s+.05))live[r.b.id]=1});
+ document.querySelectorAll('#edBlocks .blk').forEach(el=>el.classList.toggle('live',!!live[+el.id.slice(3)]));
+ if(!m.cont){const a=m.angAt(on?t:0)-m.ctr,rot=a*m.rs;
+  $('edDial').innerHTML=`<svg width="150" height="150" viewBox="-100 -100 200 200" role="img" aria-label="Dome seen from above: ${degLbl(a*m.rs)}"><circle r="92" fill="#091222" stroke="#34507F" stroke-width="2"/><circle r="62" fill="none" stroke="#253A5E"/><line x1="0" y1="-92" x2="0" y2="-100" stroke="#8A9AB5" stroke-width="2"/><g transform="rotate(${rot.toFixed(1)})"><rect x="-13" y="-84" width="26" height="22" rx="4" fill="#4C8DFF" stroke="#86B4FF"/><circle cx="0" cy="-73" r="5" fill="#06122A"/><line x1="0" y1="0" x2="0" y2="-60" stroke="#4C8DFF" stroke-width="2" stroke-dasharray="3 4"/></g><circle r="6" fill="#DCE6F5"/></svg><span class="note" style="margin:0">Dome <b style="color:var(--ink)">${degLbl(a*m.rs)}</b><br>front ▲, seen from above</span>`;
+ }else $('edDial').innerHTML='';
 }
 function jog(v){clearTimeout(jogT);jogT=setTimeout(()=>cmd('goto',v),120)}
 function nudge(d){const r=$('deg');r.value=Math.max(+r.min,Math.min(+r.max,Math.round(S.target!=null?S.target:+r.value)+d));$('degOut').textContent=r.value+'°';cmd('goto',r.value)}

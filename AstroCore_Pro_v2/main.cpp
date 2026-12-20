@@ -52,6 +52,7 @@ void acSetup() {
   storage::begin();                              // SD card
   settingsImportFromSd();
   favorites::load();
+  anim::begin();
 
   audio::begin();
   controlBegin();

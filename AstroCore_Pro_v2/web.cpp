@@ -109,6 +109,7 @@ void handleStatus() {
   o += ",\"motionInput\":" + String(s.motionInput) + ",\"motionMode\":" + (s.motionMode ? "true" : "false");
   o += ",\"motionNow\":" + String(s.motionNow ? "true" : "false") + ",\"motionWarming\":" + (s.motionWarming ? "true" : "false");
   o += ",\"motionLeft\":" + String(s.motionLeftS);
+  o += ",\"anim\":" + jsonStr(s.animName) + ",\"animMs\":" + String(s.animMs);
   o += ",\"personality\":" + String(s.personality ? "true" : "false");
   o += ",\"volLevel\":" + String(s.volumeLevel) + ",\"muted\":" + (s.muted ? "true" : "false") + ",\"volPct\":" + String(audio::volumePct());
   o += ",\"sd\":" + String(s.soundsOk ? "true" : "false") + ",\"tracks\":" + String(audio::trackCount());
@@ -262,6 +263,24 @@ void routes() {
     sendJson(String("{\"ok\":") + (ok ? "true" : "false") + ",\"error\":" + jsonStr(err) + "}");
   });
   server.on("/api/files", HTTP_GET, [] { sendJson(favorites::filesJson()); });
+  // Animations (/animations/*.txt on the SD card)
+  server.on("/api/anims", HTTP_GET, [] { sendJson(anim::listJson()); });
+  server.on("/api/anims/save", HTTP_POST, [] {
+    String e, f;
+    bool ok = anim::save(server.arg("f"), server.arg("t"), &f, &e);
+    sendJson(String("{\"ok\":") + (ok ? "true" : "false") + ",\"f\":" + jsonStr(f) + ",\"error\":" + jsonStr(e) + "}");
+  });
+  server.on("/api/anims/delete", HTTP_POST, [] {
+    String e;
+    bool ok = anim::remove(server.arg("f"), &e);
+    sendJson(String("{\"ok\":") + (ok ? "true" : "false") + ",\"error\":" + jsonStr(e) + "}");
+  });
+  server.on("/api/anims/play", HTTP_POST, [] {
+    String e;
+    bool ok = anim::play(server.arg("f"), false, &e);
+    sendJson(String("{\"ok\":") + (ok ? "true" : "false") + ",\"error\":" + jsonStr(e) + "}");
+  });
+  server.on("/api/anims/stop", HTTP_POST, [] { sendJson(controlCommand(CMD_ANIM_STOP) ? "{\"ok\":true}" : "{\"ok\":false}"); });
   // SD card file manager
   server.on("/api/sd", HTTP_GET, [] { sendJson(sdfiles::listJson()); });
   server.on("/api/sd/delete", HTTP_POST, [] { String e; bool ok = sdfiles::remove(server.arg("path"), &e); sdResult(ok, e); });
@@ -503,6 +522,7 @@ void stopAp() {
 
 void webTask(void *) {
   for (;;) {
+    anim::update();                            // personality mode asked for an animation
     if (wantOn && !apOn) startAp();
     if (!wantOn && apOn) stopAp();
     if (apOn) {

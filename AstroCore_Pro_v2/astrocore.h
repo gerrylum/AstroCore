@@ -64,6 +64,7 @@ struct Settings {
   int32_t persRangeDeg;
   int32_t persMoveMinMs, persMoveMaxMs;
   int32_t persMinMoveDeg;
+  int32_t persAnimPct;                // chance (%) that a personality move is one of the animations marked for it
   int32_t persFirstMoveMs;
   int32_t persSoundMinMs, persSoundMaxMs;
   int32_t persSoundWaitForStop;       // 1 = sounds start only when the dome is at rest (v1.8 behavior)
@@ -140,11 +141,14 @@ const char *lastError();
 // ============================================================================
 enum CmdType : uint8_t {
   CMD_PLAY_TRACK, CMD_PLAY_RANDOM, CMD_STOP_SOUND, CMD_VOLUME_STEP, CMD_SET_VOLUME_LEVEL, CMD_MUTE, CMD_TOGGLE_PERSONALITY,
-  CMD_SET_PERSONALITY, CMD_CENTER, CMD_GOTO_DEG, CMD_SPIN, CMD_RANDOM_MOVE, CMD_DOME_HOLD, CMD_SET_MOTION_MODE, CMD_REAPPLY_OUTPUTS, CMD_REBOOT
+  CMD_SET_PERSONALITY, CMD_CENTER, CMD_GOTO_DEG, CMD_SPIN, CMD_RANDOM_MOVE, CMD_DOME_HOLD, CMD_SET_MOTION_MODE, CMD_REAPPLY_OUTPUTS, CMD_REBOOT,
+  CMD_ANIM_PLAY, CMD_ANIM_STOP          // play: sent by controlPlayAnim(), not directly
 };
 void controlBegin();
 void controlLoop();
 bool controlCommand(CmdType type, int32_t a = 0, int32_t b = 0);   // thread-safe
+namespace anim { struct Program; }
+bool controlPlayAnim(anim::Program *p, bool fromPersonality);       // thread-safe; the control loop takes ownership
 
 struct ControlStatus {
   int ch3Us, ch4Us, ch5Us;          // -1 = no signal
@@ -162,6 +166,8 @@ struct ControlStatus {
   bool motionNow;                   // sensor currently reports motion
   bool motionWarming;               // sensor ignored for the first seconds after power-up
   int motionLeftS;                  // seconds until sensor-started personality mode ends, -1 = not running
+  char animName[129];               // animation playing ("" = none)
+  uint32_t animMs;                  // how long it has been playing
 };
 ControlStatus controlStatus();
 
@@ -221,6 +227,40 @@ String ssid();
 String homeIp();                      // address on the home network ("" if not connected)
 bool uploadBusy();                    // a firmware or sound file upload is in progress
 }  // namespace web
+
+// ============================================================================
+// ANIMATIONS (blocks built on the web page, /animations/*.txt on the SD card;
+// parsed in the web task, played by the control loop). Format: anim.cpp.
+// ============================================================================
+namespace anim {
+constexpr int MAX_STEPS = 256;        // after repeats are expanded
+constexpr int MAX_FILES = 40;
+constexpr int MAX_TEXT = 4096;        // bytes per file
+constexpr int MAX_NAME = 32;
+constexpr int POOL = 1536;            // bytes for sound paths
+enum StepType : uint8_t { A_SOUND, A_RANDOM, A_STOP, A_VOLUME, A_MOVE, A_CENTER, A_RANDMOVE, A_SPIN, A_WAIT, A_OUT };
+// a/b by type: VOLUME a=level; MOVE a=deg from center (+ right), b=speed 1..3; CENTER b=speed;
+// SPIN a=% (-100..100), b=centiseconds; WAIT a=centiseconds; OUT a=2|3, b=deg 0..180
+struct Step { uint8_t type, with; int16_t a, b; uint16_t path; };   // with: starts together with the step before
+struct Program {
+  char name[MAX_NAME * 4 + 1];
+  bool personality;
+  uint16_t count, poolUsed;
+  Step steps[MAX_STEPS];
+  char pool[POOL];                    // sound paths, '\0'-separated; Step.path is an offset
+  const char *path(const Step &s) const { return pool + s.path; }
+};
+bool parse(const String &text, Program &p, String *err, String *name, bool *personality);
+void begin();                         // after the SD card is mounted
+void rescan();                        // re-read which animations play in personality mode
+String listJson();                    // [{"f":file,"t":text}, ...]
+bool save(const String &file, const String &text, String *outFile, String *err);   // file "" = new
+bool remove(const String &file, String *err);
+bool play(const String &file, bool fromPersonality, String *err);
+void requestPersonality();            // control loop: play a random personality animation soon
+bool personalityAvailable();
+void update();                        // web task: serves requestPersonality()
+}  // namespace anim
 
 namespace updater {                   // "Check for updates" from GitHub releases (needs home Wi-Fi)
 void begin();

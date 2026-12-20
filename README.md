@@ -6,7 +6,7 @@ Firmware for the AstroCore Pro v2 board (ESP32-S3). It keeps the v1.8 controls a
 - **The dome never twitches** around sounds. The servo runs on hardware PWM with its own 6 V supply, so the v1.8 detach and suppression tricks are gone and the dome keeps moving while sounds play.
 - **Nothing blocks:** sounds, volume tones and mode changes run alongside motion, and the stick stays responsive at all times.
 - **Settings without editing code:** change them from your phone (Wi-Fi page), an SD card file or USB serial.
-- **Firmware updates** from the SD card or the Wi-Fi page.
+- **Firmware updates** with one button (**Check for updates**, through your home Wi-Fi), or from the SD card or the Wi-Fi page.
 - **Battery warning**, receiver-loss failsafe and status LED patterns.
 - **Any dome servo:** 180°, 270° or continuous rotation.
 - **Saved settings survive firmware updates.**
@@ -211,7 +211,7 @@ Wi-Fi turns itself off after 10 minutes with nobody connected. That's adjustable
 ## 8. Settings file and USB commands
 
 - **Settings file:** use **Download settings file** on the page (or the USB command `settings`) to get the text format. Edit it, save it to the SD card as `/settings.txt`, and power up. It's applied, saved, and renamed `settings_applied.txt`.
-- **USB serial** (115200 baud): `help`, `status`, `settings`, `set <key> <value>`, `save`, `defaults`, `play <n>`, `random`, `stop`, `vol <1-10>|up|down`, `mute [on|off]`, `center`, `goto <deg>`, `spin <-100..100> [ms]`, `personality on|off`, `motion on|off`, `wifi on|off`, `reboot`.
+- **USB serial** (115200 baud): `help`, `status`, `settings`, `set <key> <value>`, `save`, `defaults`, `play <n>`, `random`, `stop`, `vol <1-10>|up|down`, `mute [on|off]`, `center`, `goto <deg>`, `spin <-100..100> [ms]`, `personality on|off`, `motion on|off`, `wifi on|off`, `update [check|status|install]`, `reboot`.
 
 `spin` is for continuous servos: `spin 40 3000` spins right at 40% for 3 seconds, `spin -40` spins left for 2 seconds, `spin 0` stops, and `spin 0 10000` holds the stop pulse for 10 seconds.
 
@@ -235,7 +235,16 @@ Saved settings are kept through firmware updates. A setting added by a newer fir
 
 ## 9. Updating firmware later
 
-1. In Arduino IDE, use **Sketch → Export Compiled Binary**. The file to use is `AstroCore_Pro_v2.ino.bin` in the sketch's `build` folder.
+**The easy way: Check for updates.** With the droid connected to your home Wi-Fi (section 7), open the **Firmware** card and press **Check for updates**. The board asks GitHub for the latest release:
+- **Up to date:** nothing to do.
+- **Version X is available:** the release notes are shown. Press **Install version X** and confirm. The board downloads the update itself (about 1.3 MB), installs it, and restarts, which takes about a minute. Keep it powered on. The dome and remote keep working until the restart, settings are kept, and the page reconnects by itself when the board is back.
+- If something goes wrong (no internet, the download stops), you're told why and nothing is changed. Press **Try again**.
+
+Only full releases are offered, never test (pre-release) versions. The button needs home Wi-Fi because the droid's own network has no internet. USB: `update` checks, `update status` shows the result, `update install` installs.
+
+**Installing a file yourself:**
+
+1. Download `firmware.bin` from the releases page (github.com/gerrylum/AstroCore/releases), or build your own: in Arduino IDE, use **Sketch → Export Compiled Binary**, and use `AstroCore_Pro_v2.ino.bin` from the sketch's `build` folder.
 2. Install it either way:
    - **SD card:** copy it to the card root renamed **firmware.bin** and power up. STAT lights while flashing, then blinks 3 times and the board restarts. A rejected file gives a fast flicker, the old firmware keeps running, and the reason is in `firmware_error.txt`.
    - **Wi-Fi:** Firmware → choose the file → Update firmware.
@@ -270,6 +279,7 @@ The ESP32 keeps the previous firmware in a second slot, so an interrupted update
 | `sdfiles.cpp` | SD card file manager: list, upload files or a folder, rename, delete, new folder |
 | `storage.cpp` | Mounts the SD card (4-bit, with a 1-bit fallback) |
 | `web.cpp`, `webpage.h` | Wi-Fi access point and settings page |
+| `updater.cpp`, `rootcerts.h` | Check for updates: reads the latest GitHub release and installs its `firmware.bin` |
 | `sdloader.cpp` | SD card firmware loader (runs before setup) |
 | `main.cpp` | Startup sequence and log |
 | `minimp3.h`, `minimp3_impl.cpp` | MP3 decoder (CC0 public domain) |

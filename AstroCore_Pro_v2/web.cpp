@@ -173,7 +173,10 @@ void handleCmd() {
   sendJson(String("{\"ok\":") + (ok ? "true" : "false") + "}");
 }
 
+bool fwRejected = false;                     // a manual upload arrived while the updater was busy
+
 void handleUploadDone() {
+  if (fwRejected) { fwRejected = false; uploading = false; sendJson("{\"ok\":false,\"error\":\"An update is already being installed.\"}"); return; }
   bool ok = !Update.hasError();
   sendJson(ok ? "{\"ok\":true}" : "{\"ok\":false,\"error\":" + jsonStr(Update.errorString()) + "}");
   uploading = false;
@@ -183,10 +186,14 @@ void handleUploadDone() {
 void handleUploadChunk() {
   HTTPUpload &u = server.upload();
   if (u.status == UPLOAD_FILE_START) {
+    fwRejected = updater::busy();
+    if (fwRejected) { logf("Firmware upload refused: an update is being installed"); return; }
     uploading = true;
     audio::stop();
     logf("Firmware upload: %s", u.filename.c_str());
     if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) logf("Update begin failed: %s", Update.errorString());
+  } else if (fwRejected) {
+    return;
   } else if (u.status == UPLOAD_FILE_WRITE) {
     if (Update.write(u.buf, u.currentSize) != u.currentSize) logf("Update write failed");
   } else if (u.status == UPLOAD_FILE_END) {
@@ -265,10 +272,23 @@ void routes() {
   });
   server.on("/api/sd/mkdir", HTTP_POST, [] { String e; bool ok = sdfiles::makeDir(server.arg("name"), &e); sdResult(ok, e); });
   server.on("/api/sd/upload", HTTP_POST, handleSdUploadDone, handleSdUploadChunk);
+  // Check for updates (GitHub releases, through home Wi-Fi)
+  server.on("/api/fwupdate", HTTP_GET, [] { sendJson(updater::statusJson()); });
+  server.on("/api/fwupdate/check", HTTP_POST, [] {
+    String why;
+    bool ok = updater::startCheck(&why);
+    sendJson(ok ? String("{\"ok\":true}") : "{\"ok\":false,\"error\":" + jsonStr(why) + "}");
+  });
+  server.on("/api/fwupdate/install", HTTP_POST, [] {
+    String why;
+    bool ok = updater::startInstall(&why);
+    sendJson(ok ? String("{\"ok\":true}") : "{\"ok\":false,\"error\":" + jsonStr(why) + "}");
+  });
   server.on("/api/home/connect", HTTP_POST, [] { homeKick = true; sendJson("{\"ok\":true}"); });
   // Home Wi-Fi setup: find networks, try one, forget the saved one
   server.on("/api/wifi/scan", HTTP_POST, [] {
     if (homeState == H_TRIAL || tryWanted) { sendJson("{\"ok\":false,\"error\":\"The board is joining a network. Try again in a few seconds.\"}"); return; }
+    if (updater::busy()) { sendJson("{\"ok\":false,\"error\":\"Wait until the update has finished.\"}"); return; }
     if (scanState != SC_RUNNING) scanWanted = true;
     sendJson("{\"ok\":true}");
   });
@@ -286,6 +306,7 @@ void routes() {
     if (!ssid.length() || ssid.length() > 32) err = "Enter a network name (up to 32 characters).";
     else if (pass.length() && (pass.length() < 8 || pass.length() > 64)) err = "Wi-Fi passwords are 8 to 63 characters.";
     else if (homeState == H_TRIAL || tryWanted) err = "Already joining a network.";
+    else if (updater::busy()) err = "Wait until the update has finished.";
     if (err.length()) { sendJson("{\"ok\":false,\"error\":" + jsonStr(err) + "}"); return; }
     strlcpy(trySsid, ssid.c_str(), sizeof(trySsid));
     strlcpy(tryPass, pass.c_str(), sizeof(tryPass));
@@ -295,6 +316,7 @@ void routes() {
     sendJson("{\"ok\":true}");
   });
   server.on("/api/wifi/forget", HTTP_POST, [] {
+    if (updater::busy()) { sendJson("{\"ok\":false,\"error\":\"Wait until the update has finished.\"}"); return; }
     S.homeSsid[0] = 0; S.homePass[0] = 0;
     bool saved = settingsSave();
     tryState = TR_IDLE; trySsid[0] = 0; tryWanted = false;
@@ -489,7 +511,7 @@ void webTask(void *) {
       unsigned long now = millis();
       updateHome(now);
       // Stay on while someone's connected, a file is uploading, or we're on the home network.
-      if (WiFi.softAPgetStationNum() > 0 || uploading || homeState == H_CONNECTED) lastClientMs = now;
+      if (WiFi.softAPgetStationNum() > 0 || uploading || homeState == H_CONNECTED || updater::busy()) lastClientMs = now;
       else if (S.wifiTimeoutMin > 0 && now - lastClientMs > (unsigned long)S.wifiTimeoutMin * 60000UL) {
         logf("Wi-Fi: nobody connected for %d min", (int)S.wifiTimeoutMin);
         wantOn = false;
@@ -517,6 +539,7 @@ void setEnabled(bool on) { wantOn = on; }
 bool enabled() { return wantOn; }
 int clients() { return apOn ? WiFi.softAPgetStationNum() : 0; }
 String ssid() { return apSsid; }
+bool uploadBusy() { return uploading; }
 String homeIp() { return homeState == H_CONNECTED ? WiFi.localIP().toString() : String(); }
 
 }  // namespace web

@@ -138,6 +138,11 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 .pw{display:flex;gap:6px}.pw input{flex:1;min-width:0}.pw button{flex:none}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid var(--seam-hi);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* check for updates */
+.upd{padding:12px;border:1px solid var(--seam);border-radius:5px;background:var(--well);margin-bottom:12px}
+.upd .hst+.note{margin-top:4px}
+.updnotes{white-space:pre-line;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin:8px 0;padding:8px 10px;border-left:2px solid var(--seam-hi);font-size:13px;color:var(--muted)}
+.upd progress{width:100%;margin-top:8px}
 @media (prefers-reduced-motion:reduce){.spin{animation:none;border-top-color:var(--seam-hi);background:var(--accent)}}
 </style></head><body>
 <header><div class="title"><h1>AstroCore Pro v2</h1><span class="ver" id="ver"></span></div><div class="logic" id="logic" title="Logic display: twinkles in personality mode" aria-hidden="true"></div></header>
@@ -261,7 +266,11 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 </section>
 
 <section class="card"><h2>Firmware</h2>
- <p class="note" style="margin:0 0 8px">Choose a <b>.bin</b> exported from the Arduino IDE (Sketch → Export Compiled Binary). The board restarts when the update finishes. You can also copy it to the SD card as <b>firmware.bin</b>.</p>
+ <div class="upd" id="upd">
+  <div id="updNow"><div class="hst"><span>This droid runs firmware <b id="updCur">–</b></span></div></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="updBtn" onclick="updCheck()">Check for updates</button></div>
+ </div>
+ <p class="note" style="margin:0 0 8px">Or install a <b>.bin</b> yourself: a <b>firmware.bin</b> from the releases page, or one exported from the Arduino IDE (Sketch → Export Compiled Binary). The board restarts when the update finishes. You can also copy it to the SD card as <b>firmware.bin</b>.</p>
  <p class="note" style="margin:0 0 8px">On a phone, uploads and downloads may not work in the network sign-in pop-up. If nothing happens, open <b>http://192.168.4.1</b> in Safari or Chrome instead.</p>
  <div class="row"><input type="file" id="fw" accept=".bin" style="flex:1;min-width:200px"><button onclick="upload()">Update firmware</button></div>
  <progress id="prog" value="0" max="100" hidden></progress>
@@ -594,6 +603,7 @@ function homeBox(s){
  }
  R.className=cls;R.hidden=!r;setHtml(R,r);
  if(nets&&renderNets._s!==saved){renderNets._s=saved;renderNets()}   // keep the Saved tag current
+ if(U.state){const on=s.homeState==='connected';if(U.online!==on){U.online=on;updShow()}}   // update button needs home Wi-Fi
 }
 async function homeConnect(){await post('/api/home/connect');toast('Trying again…');poll()}
 async function wifiScan(){
@@ -655,6 +665,54 @@ async function apply(d,e){
  }else toast(r.error||'Not applied')
 }
 async function defaults(){if(!confirmBox('Restore all settings to defaults? This also resets the Wi-Fi name and password.'))return;await post('/api/defaults');toast('Defaults restored');loadSettings()}
+// ---- check for updates (the board downloads from GitHub through home Wi-Fi) ----
+let U={},updTimer=null,updWas='',updAct='check';
+async function updLoad(){try{U=await (await fetch('/api/fwupdate')).json()}catch(e){return}updShow();
+ if(U.state==='checking'||U.state==='installing'||U.state==='done'){if(!updTimer)updTimer=setInterval(updLoad,1000)}
+ else if(updTimer){clearInterval(updTimer);updTimer=null}
+ if(U.state==='done'&&updWas!=='done'){updWas='done';updAwait(U.latest)}else if(U.state!=='done')updWas=U.state}
+function updShow(){
+ const n=$('updNow'),b=$('updBtn');
+ const cur=`This droid runs firmware <b>${esc(U.current||S.fw||'–')}</b>`;
+ let h=`<div class="hst"><span>${cur}</span></div>`;
+ const st=U.state;
+ if(st==='checking')h=`<div class="hst"><span class="spin" aria-hidden="true"></span><span>Checking for updates…</span></div>`;
+ else if(st==='uptodate')h=`<div class="hst ok"><span>Up to date</span></div><p class="note">${cur.replace('This droid runs','You have')}, the latest version.</p>`;
+ else if(st==='available')h=`<div class="hst ok"><span>Version <b>${esc(U.latest)}</b> is available</span></div><p class="note">You have ${esc(U.current)}.${U.size?' Download '+(U.size/1048576).toFixed(1)+' MB.':''}</p>${U.notes?`<div class="updnotes">${esc(U.notes)}</div>`:''}`;
+ else if(st==='installing')h=`<div class="hst"><span class="spin" aria-hidden="true"></span><span>Installing version <b>${esc(U.latest)}</b>… ${U.pct}%</span></div><progress value="${U.pct}" max="100"></progress><p class="note">Keep the droid powered on. It restarts by itself when it's done, in about a minute. The dome and remote keep working until then.</p>`;
+ else if(st==='done')h=`<div class="hst ok"><span>Installed. Restarting…</span></div><p class="note">This page reconnects by itself. If your phone was on the droid's own network, rejoin it if it doesn't reconnect.</p>`;
+ else if(st==='failed')h=`<div class="hst warn"><span>${updAct==='install'?'Update failed':'Couldn\'t check for updates'}</span></div><p class="note">${esc(U.error)}</p>`;
+ if(U.online===false&&st!=='installing'&&st!=='done')h+=`<p class="note">Updates download through your home Wi-Fi. Connect the droid to it in the <a href="#homeCard">Home Wi-Fi</a> card first.</p>`;
+ setHtml(n,h);
+ const busy=st==='checking'||st==='installing'||st==='done';
+ b.hidden=busy;b.disabled=U.online===false;
+ b.textContent=st==='available'?'Install version '+U.latest:st==='failed'?'Try again':'Check for updates';
+ b.className=st==='available'?'pri':'';b.onclick=st==='available'?updInstall:updCheck;
+}
+async function updCheck(){
+ updAct='check';
+ const r=await post('/api/fwupdate/check').catch(()=>({ok:false}));
+ if(!r.ok){toast(r.error||'Could not check');return}
+ U.state='checking';updShow();updLoad();
+}
+async function updInstall(){
+ if(!confirmBox('Install version '+U.latest+'? The droid downloads it and restarts, which takes about a minute. Your settings are kept.'))return;
+ updAct='install';
+ const r=await post('/api/fwupdate/install').catch(()=>({ok:false}));
+ if(!r.ok){toast(r.error||'Could not start the update');return}
+ U.state='installing';U.pct=0;updShow();updLoad();
+}
+// After the restart: wait until the board answers with the new version.
+function updAwait(want){
+ const t0=Date.now();
+ const tick=async()=>{
+  try{const s=await (await fetch('/api/status',{cache:'no-store'})).json();
+   if(s.fw&&s.fw!==U.current){toast('Updated to firmware '+s.fw);setTimeout(()=>location.reload(),1500);return}}catch(e){}
+  if(Date.now()-t0<180000)setTimeout(tick,2000);else toast('The droid hasn\'t come back yet. Reload the page in a minute.');
+ };
+ setTimeout(tick,6000);
+}
+
 function upload(){
  const f=$('fw').files[0];if(!f){toast('Choose a .bin file first');return}
  const fd=new FormData();fd.append('firmware',f,f.name);
@@ -665,5 +723,5 @@ function upload(){
  x.onerror=()=>toast('Upload interrupted');
  x.open('POST','/update');x.send(fd);
 }
-loadSettings();loadFavs();sdLoad();poll();setInterval(poll,800);
+loadSettings();loadFavs();sdLoad();poll();setInterval(poll,800);updLoad();
 </script></body></html>)HTML";

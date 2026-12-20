@@ -219,7 +219,16 @@ bool enabled();
 int clients();
 String ssid();
 String homeIp();                      // address on the home network ("" if not connected)
+bool uploadBusy();                    // a firmware or sound file upload is in progress
 }  // namespace web
+
+namespace updater {                   // "Check for updates" from GitHub releases (needs home Wi-Fi)
+void begin();
+bool startCheck(String *why);         // runs in the background; see statusJson()
+bool startInstall(String *why);       // after a check found a newer version; restarts when done
+bool busy();                          // checking, downloading or about to restart
+String statusJson();
+}  // namespace updater
 
 // entry points (called from the .ino)
 void acSetup();

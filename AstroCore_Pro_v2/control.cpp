@@ -749,7 +749,8 @@ static void runCommand(const Cmd &c) {
 // ============================================================================
 static void printHelp() {
   Serial.println(F("Commands: status | settings | set <key> <value> | save | defaults | play <n> | random | stop |"));
-  Serial.println(F("          vol <1-10>|up|down | mute [on|off] | center | goto <deg> | spin <-100..100> [ms] | personality on|off | motion on|off | wifi on|off | reboot"));
+  Serial.println(F("          vol <1-10>|up|down | mute [on|off] | center | goto <deg> | spin <-100..100> [ms] | personality on|off | motion on|off | wifi on|off |"));
+  Serial.println(F("          update [check|status|install] | reboot"));
 }
 
 static void handleSerialLine(String line) {
@@ -803,6 +804,12 @@ static void handleSerialLine(String line) {
   else if (cmd == "personality") controlCommand(CMD_SET_PERSONALITY, arg == "on" || arg == "1");
   else if (cmd == "wifi") web::setEnabled(arg == "on" || arg == "1");
   else if (cmd == "reboot") controlCommand(CMD_REBOOT);
+  else if (cmd == "update") {
+    String why;
+    if (arg == "install") Serial.println(updater::startInstall(&why) ? "downloading and installing; the board restarts when done" : why);
+    else if (arg.length() && arg != "check") Serial.println(updater::statusJson());
+    else Serial.println(updater::startCheck(&why) ? "checking GitHub; type 'update status' for the result" : why);
+  }
   else { Serial.print("unknown command: "); Serial.println(cmd); printHelp(); }
 }
 

@@ -55,6 +55,7 @@ void acSetup() {
 
   audio::begin();
   controlBegin();
+  updater::begin();
   web::begin();
   logf("Ready. Type help for USB commands.");
 }

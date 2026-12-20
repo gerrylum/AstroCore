@@ -1,0 +1,244 @@
+// "Check for updates": the board asks GitHub for the latest full release of the
+// firmware, and on request downloads its firmware.bin and installs it over the
+// air. Needs the home Wi-Fi connection (the droid's own network has no internet).
+//
+// Releases: https://github.com/gerrylum/AstroCore/releases. The repository must be
+// public, a release must not be a draft or pre-release, its tag must be a version
+// number higher than AC_FW_VERSION (v1.1, 1.0.1, ...), and it must have an asset
+// named exactly "firmware.bin".
+//
+// Each job runs in its own short-lived task, so the web page and the dome keep
+// working while the board talks to GitHub.
+#include "astrocore.h"
+#include <NetworkClientSecure.h>
+#include <HTTPClient.h>
+#include <HTTPUpdate.h>
+#include <Update.h>
+#include "rootcerts.h"
+
+namespace updater {
+namespace {
+
+const char *API_URL = "https://api.github.com/repos/gerrylum/AstroCore/releases/latest";
+const char *ASSET_NAME = "firmware.bin";
+const size_t MAX_REPLY = 64 * 1024;          // a release description longer than this is cut off by the board
+const size_t MAX_NOTES = 1200;
+
+enum State { S_IDLE, S_CHECKING, S_UPTODATE, S_AVAILABLE, S_INSTALLING, S_DONE, S_FAILED };
+volatile State state = S_IDLE;
+volatile int pct = 0;
+volatile bool running = false;
+unsigned long checkedAtMs = 0;
+SemaphoreHandle_t mtx;                       // guards the strings below
+String latest, notes, url, err;
+uint32_t binSize = 0;
+
+String jsonEscape(const String &s) {
+  String o = "\"";
+  for (char c : s) {
+    if (c == '"' || c == '\\') { o += '\\'; o += c; }
+    else if (c == '\n') o += "\\n";
+    else if ((uint8_t)c >= 0x20) o += c;
+  }
+  return o + "\"";
+}
+
+void setErr(const String &e) {
+  xSemaphoreTake(mtx, portMAX_DELAY); err = e; xSemaphoreGive(mtx);
+  state = S_FAILED;
+  logf("Update: %s", e.c_str());
+}
+
+// Finds "key": after `from` and returns the index just past the colon, or -1.
+int findKey(const String &s, const char *key, int from) {
+  String k = String("\"") + key + "\"";
+  int i = s.indexOf(k, from);
+  if (i < 0) return -1;
+  i += k.length();
+  while (i < (int)s.length() && (s[i] == ' ' || s[i] == '\n' || s[i] == '\r' || s[i] == '\t')) i++;
+  if (i >= (int)s.length() || s[i] != ':') return -1;
+  i++;
+  while (i < (int)s.length() && (s[i] == ' ' || s[i] == '\n' || s[i] == '\r' || s[i] == '\t')) i++;
+  return i;
+}
+
+// Reads a JSON string starting at s[i] (must be a quote). Returns the index after it, or -1.
+int readStr(const String &s, int i, String &out, size_t maxLen = 4096) {
+  out = "";
+  if (i < 0 || i >= (int)s.length() || s[i] != '"') return -1;
+  for (i++; i < (int)s.length(); i++) {
+    char c = s[i];
+    if (c == '"') return i + 1;
+    if (c == '\\' && i + 1 < (int)s.length()) {
+      char e = s[++i];
+      if (e == 'n') c = '\n';
+      else if (e == 't') c = ' ';
+      else if (e == 'r') continue;
+      else if (e == 'u' && i + 4 < (int)s.length()) {
+        unsigned v = strtoul(s.substring(i + 1, i + 5).c_str(), nullptr, 16);
+        i += 4;
+        if (v < 0x80) c = (char)v;
+        else {                               // re-encode as UTF-8 (surrogate pairs become '?')
+          if (out.length() + 3 <= maxLen) {
+            if (v >= 0xD800 && v <= 0xDFFF) out += '?';
+            else if (v < 0x800) { out += (char)(0xC0 | (v >> 6)); out += (char)(0x80 | (v & 0x3F)); }
+            else { out += (char)(0xE0 | (v >> 12)); out += (char)(0x80 | ((v >> 6) & 0x3F)); out += (char)(0x80 | (v & 0x3F)); }
+          }
+          continue;
+        }
+      } else c = e;                          // \" \\ \/
+    }
+    if (out.length() < maxLen) out += c;
+  }
+  return -1;
+}
+
+// Compares version numbers like "1.0", "v1.0.2" part by part. <0: a older, 0: same, >0: a newer.
+// Returns false if `a` has no number at all.
+bool parseVer(const String &v, int parts[4]) {
+  int i = 0, n = 0;
+  if (i < (int)v.length() && (v[i] == 'v' || v[i] == 'V')) i++;
+  for (int p = 0; p < 4; p++) parts[p] = 0;
+  for (int p = 0; p < 4; p++) {
+    if (i >= (int)v.length() || !isdigit((unsigned char)v[i])) break;
+    while (i < (int)v.length() && isdigit((unsigned char)v[i])) parts[p] = parts[p] * 10 + (v[i++] - '0');
+    n++;
+    if (i < (int)v.length() && v[i] == '.') i++; else break;
+  }
+  return n > 0;
+}
+int cmpVer(const int a[4], const int b[4]) {
+  for (int p = 0; p < 4; p++) if (a[p] != b[p]) return a[p] < b[p] ? -1 : 1;
+  return 0;
+}
+
+void doCheck() {
+  NetworkClientSecure c;
+  c.setCACert(ROOT_CERTS);
+  c.setHandshakeTimeout(20);
+  HTTPClient h;
+  h.setTimeout(15000);
+  h.setUserAgent("AstroCore/" AC_FW_VERSION);  // GitHub's API refuses requests without one
+  if (!h.begin(c, API_URL)) { setErr("Couldn't start the connection."); return; }
+  h.addHeader("Accept", "application/vnd.github+json");
+  int code = h.GET();
+  if (code < 0) { h.end(); setErr("Couldn't reach GitHub (" + HTTPClient::errorToString(code) + "). Check that your home Wi-Fi has internet."); return; }
+  if (code == 404) { h.end(); setErr("No release found. The firmware repository may be private, or nothing has been released yet."); return; }
+  if (code == 403 || code == 429) { h.end(); setErr("GitHub is limiting requests from your network. Try again in an hour."); return; }
+  if (code != 200) { h.end(); setErr("GitHub answered with error " + String(code) + "."); return; }
+  int len = h.getSize();
+  if (len > (int)MAX_REPLY) { h.end(); setErr("GitHub's reply was too big."); return; }
+  String body = h.getString();
+  h.end();
+  if (!body.length() || body.length() > MAX_REPLY) { setErr("GitHub's reply was empty or too big."); return; }
+
+  String tag, n, u, a;
+  readStr(body, findKey(body, "tag_name", 0), tag, 40);
+  readStr(body, findKey(body, "body", 0), n, MAX_NOTES);
+  uint32_t size = 0;
+  int at = findKey(body, "assets", 0);
+  while (at >= 0) {                            // find the asset named firmware.bin
+    int k = findKey(body, "name", at);
+    if (k < 0) break;
+    int next = readStr(body, k, a, 80);
+    at = next < 0 ? k + 1 : next;
+    if (next < 0 || a != ASSET_NAME) continue;
+    int sk = findKey(body, "size", at);
+    if (sk >= 0) size = strtoul(body.c_str() + sk, nullptr, 10);
+    readStr(body, findKey(body, "browser_download_url", at), u, 300);
+    break;
+  }
+  body = String();                             // free it before anything else
+
+  int have[4], got[4];
+  parseVer(AC_FW_VERSION, have);
+  if (!tag.length() || !parseVer(tag, got)) { setErr("The latest release (" + tag + ") isn't tagged with a version number."); return; }
+  int c2 = cmpVer(got, have);
+  String ver = tag[0] == 'v' || tag[0] == 'V' ? tag.substring(1) : tag;
+  xSemaphoreTake(mtx, portMAX_DELAY);
+  latest = ver; notes = n; url = u; binSize = size; err = "";
+  xSemaphoreGive(mtx);
+  checkedAtMs = millis();
+  if (c2 <= 0) { state = S_UPTODATE; logf("Update: up to date (this %s, latest release %s)", AC_FW_VERSION, ver.c_str()); return; }
+  if (!u.length()) { setErr("Version " + ver + " is out, but its release has no firmware.bin attached."); return; }
+  state = S_AVAILABLE;
+  logf("Update: version %s is available (%u bytes)", ver.c_str(), (unsigned)size);
+}
+
+void doInstall() {
+  String u;
+  xSemaphoreTake(mtx, portMAX_DELAY); u = url; xSemaphoreGive(mtx);
+  audio::stop();
+  pct = 0;
+  logf("Update: downloading %s", u.c_str());
+  NetworkClientSecure c;
+  c.setCACert(ROOT_CERTS);
+  c.setHandshakeTimeout(20);
+  HTTPUpdate hu(20000);
+  hu.rebootOnUpdate(false);
+  hu.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);   // GitHub sends downloads to its file servers
+  hu.onProgress([](int cur, int total) { if (total > 0) pct = (int)((int64_t)cur * 100 / total); });
+  t_httpUpdate_return r = hu.update(c, u, AC_FW_VERSION);
+  if (r == HTTP_UPDATE_OK) {
+    pct = 100;
+    state = S_DONE;
+    logf("Update: installed, restarting");
+    delay(2500);                               // let the page see "restarting"
+    ESP.restart();
+  }
+  String e = hu.getLastErrorString();
+  int code = hu.getLastError();
+  if (code == HTTP_UE_TOO_LESS_SPACE) e = "The new firmware is too big for this board's flash layout. Install it over USB instead.";
+  else if (code == HTTP_UE_BIN_VERIFY_HEADER_FAILED || code == HTTP_UE_BIN_FOR_WRONG_FLASH) e = "The downloaded file isn't valid firmware for this board. Nothing was changed.";
+  else e = "The download or install failed (" + e + "). Nothing was changed; try again.";
+  setErr(e);
+}
+
+void jobTask(void *arg) {
+  int job = (int)(intptr_t)arg;
+  if (job == 1) doCheck(); else doInstall();
+  running = false;
+  vTaskDelete(nullptr);
+}
+
+bool start(int job, String *why) {
+  if (running) { if (why) *why = "Already busy with an update."; return false; }
+  if (web::uploadBusy()) { if (why) *why = "Wait until the file upload has finished."; return false; }
+  if (!web::homeIp().length()) { if (why) *why = "Connect the droid to your home Wi-Fi first. It downloads updates through it."; return false; }
+  running = true;
+  state = job == 1 ? S_CHECKING : S_INSTALLING;
+  // TLS needs a big stack; core 0 with the web task, low priority so the page stays responsive
+  if (xTaskCreatePinnedToCore(jobTask, "update", 12288, (void *)(intptr_t)job, 1, nullptr, 0) != pdPASS) {
+    running = false;
+    setErr("Not enough memory to start.");
+    if (why) *why = err;
+    return false;
+  }
+  return true;
+}
+
+}  // namespace
+
+void begin() { mtx = xSemaphoreCreateMutex(); }
+
+bool busy() { return running || state == S_INSTALLING || state == S_DONE; }
+
+bool startCheck(String *why) { return start(1, why); }
+
+bool startInstall(String *why) {
+  if (state != S_AVAILABLE) { if (why) *why = "Check for updates first."; return false; }
+  return start(2, why);
+}
+
+String statusJson() {
+  static const char *ST[] = {"idle", "checking", "uptodate", "available", "installing", "done", "failed"};
+  xSemaphoreTake(mtx, portMAX_DELAY);
+  String o = String("{\"state\":\"") + ST[state] + "\",\"current\":\"" AC_FW_VERSION "\",\"latest\":" + jsonEscape(latest) +
+             ",\"notes\":" + jsonEscape(notes) + ",\"size\":" + String(binSize) + ",\"pct\":" + String((int)pct) +
+             ",\"error\":" + jsonEscape(err) + ",\"checkedAgo\":" + String(checkedAtMs ? (long)((millis() - checkedAtMs) / 1000) : -1L) +
+             ",\"online\":" + (web::homeIp().length() ? "true" : "false") + "}";
+  xSemaphoreGive(mtx);
+  return o;
+}
+
+}  // namespace updater

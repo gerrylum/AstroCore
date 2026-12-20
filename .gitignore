@@ -1,0 +1,8 @@
+# Arduino / build output
+build/
+out/
+*.elf
+*.map
+# Compiled firmware goes on the GitHub Releases page, not in the repo
+*.bin
+.DS_Store

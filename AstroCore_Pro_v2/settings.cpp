@@ -6,7 +6,7 @@
 
 Settings S;
 
-int servoTravelDeg() { return S.servoType == SERVO_180 ? 180 : 270; }
+int servoTravelDeg() { return S.servoType == SERVO_180 ? 180 : S.servoType == SERVO_360 ? 360 : 270; }
 
 // Values that depend on the servo type. Loaded whenever the type is changed, so a
 // 180 deg servo is never driven to 270 deg (it would stall against its end stop).
@@ -19,6 +19,10 @@ static void servoTypePresets(Settings &s) {
     case SERVO_270:
       s.servoMinUs = 500; s.servoMaxUs = 2500;
       s.centerDeg = 135; s.leftEndDeg = 0; s.rightEndDeg = 270;
+      break;
+    case SERVO_360:                    // positional, full circle (e.g. Feetech FT6335M): 180 each way from the front
+      s.servoMinUs = 500; s.servoMaxUs = 2500;
+      s.centerDeg = 180; s.leftEndDeg = 0; s.rightEndDeg = 360;
       break;
     default: break;                    // continuous: its own settings are kept as they are
   }
@@ -90,19 +94,19 @@ struct SDesc {
   float lo, hi;
   const char *opts;   // enum labels separated by '|'
   const char *help;
-  uint8_t vis = 7;    // which servo types show this on the web page (bit 0 = 180, 1 = 270, 2 = continuous)
+  uint8_t vis = 15;   // which servo types show this on the web page (bit 0 = 180, 1 = 270, 2 = continuous, 3 = 360)
 };
-static const uint8_t V_POS = 3, V_CR = 4;
+static const uint8_t V_POS = 1 | 2 | 8, V_CR = 4;
 
 #define OFF(f) offsetof(Settings, f)
 static const SDesc DESC[] = {
   // servoType must stay first: changing it loads presets, and the lines after it in a settings file override them.
-  {"servoType", "Dome servo (OUT1)", "Servo type", T_ENUM, OFF(servoType), 0, 2, "180° servo|270° servo|Continuous rotation", "Changing this loads suitable values for the settings below. Check them afterwards."},
-  {"servoMinUs", "Dome servo (OUT1)", "Pulse at 0° (µs)", T_INT, OFF(servoMinUs), 400, 2600, nullptr, "Most current 180° and 270° servos use 500. Some older 180° servos use 1000.", V_POS},
+  {"servoType", "Dome servo (OUT1)", "Servo type", T_ENUM, OFF(servoType), 0, 3, "180° servo|270° servo|Continuous rotation|360° servo (positional)", "Changing this loads suitable values for the settings below. Check them afterwards. A 360° positional servo goes to an angle anywhere in a full circle; a continuous rotation servo only spins."},
+  {"servoMinUs", "Dome servo (OUT1)", "Pulse at 0° (µs)", T_INT, OFF(servoMinUs), 400, 2600, nullptr, "Most current 180°, 270° and 360° servos use 500. Some older 180° servos use 1000.", V_POS},
   {"servoMaxUs", "Dome servo (OUT1)", "Pulse at full travel (µs)", T_INT, OFF(servoMaxUs), 400, 2600, nullptr, "Most current servos use 2500. Some older 180° servos use 2000.", V_POS},
-  {"centerDeg", "Dome servo (OUT1)", "Center (°)", T_INT, OFF(centerDeg), 0, 270, nullptr, "Where CH5 double-click and personality mode center the dome.", V_POS},
-  {"leftEndDeg", "Dome servo (OUT1)", "Left endpoint (°)", T_INT, OFF(leftEndDeg), 0, 270, nullptr, "Where holding CH5 left sends the dome.", V_POS},
-  {"rightEndDeg", "Dome servo (OUT1)", "Right endpoint (°)", T_INT, OFF(rightEndDeg), 0, 270, nullptr, "Where holding CH5 right sends the dome.", V_POS},
+  {"centerDeg", "Dome servo (OUT1)", "Center (°)", T_INT, OFF(centerDeg), 0, 360, nullptr, "Where CH5 double-click and personality mode center the dome.", V_POS},
+  {"leftEndDeg", "Dome servo (OUT1)", "Left endpoint (°)", T_INT, OFF(leftEndDeg), 0, 360, nullptr, "Where holding CH5 left sends the dome.", V_POS},
+  {"rightEndDeg", "Dome servo (OUT1)", "Right endpoint (°)", T_INT, OFF(rightEndDeg), 0, 360, nullptr, "Where holding CH5 right sends the dome.", V_POS},
   {"crStopUs", "Dome servo (OUT1)", "Stop pulse (µs)", T_INT, OFF(crStopUs), 1300, 1700, nullptr, "The pulse at which the servo stands still. Use Hold stop pulse on the dome test card and adjust until it doesn't creep.", V_CR},
   {"crMinOffsetUs", "Dome servo (OUT1)", "Offset where it starts to turn (µs)", T_INT, OFF(crMinOffsetUs), 0, 300, nullptr, "Raise this if slow speeds don't turn at all.", V_CR},
   {"crMaxOffsetUs", "Dome servo (OUT1)", "Offset at full speed (µs)", T_INT, OFF(crMaxOffsetUs), 50, 1000, nullptr, "Most continuous servos reach full speed at 400-500. Some reach it at 200.", V_CR},

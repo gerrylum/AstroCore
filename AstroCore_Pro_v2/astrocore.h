@@ -37,8 +37,8 @@ enum OutMode : int32_t { OUT_OFF = 0, OUT_FIXED = 1, OUT_CH3 = 2, OUT_CH4 = 3, O
 enum FailsafeMode : int32_t { FS_HOLD = 0, FS_CENTER = 1 };
 // Motion sensor input: off, an RC IN channel (buffered, 5 V tolerant) or an AUX pin (3.3 V only)
 enum MotionInput : int32_t { MI_OFF = 0, MI_CH3 = 1, MI_CH4 = 2, MI_CH5 = 3, MI_AUX4 = 4, MI_AUX5 = 5, MI_AUX6 = 6, MI_AUX15 = 7 };
-enum ServoType : int32_t { SERVO_180 = 0, SERVO_270 = 1, SERVO_CONTINUOUS = 2 };
-int servoTravelDeg();                 // 180 or 270 for positional servos (270 for continuous; unused there)
+enum ServoType : int32_t { SERVO_180 = 0, SERVO_270 = 1, SERVO_CONTINUOUS = 2, SERVO_360 = 3 };   // 360 = positional (added last: saved values keep their meaning)
+int servoTravelDeg();                 // 180, 270 or 360 for positional servos (270 for continuous; unused there)
 
 constexpr int VOLUME_LEVELS = 10;     // volume 1..10, plus mute
 

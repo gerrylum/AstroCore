@@ -9,7 +9,7 @@
 //   & move -40 fast            # "&" = start at the same time as the block before
 //   wait 0.4                   # seconds
 //   repeat 2                   # the blocks up to "end", 2 to 20 times (nesting up to 3 deep)
-//   move 20 fast               # degrees from center, + = right, speed slow|medium|fast
+//   move 20 fast               # degrees from center, + = right (clamped to the servo's travel), speed slow|medium|fast
 //   move -20 fast
 //   end
 //   out 2 150                  # OUT2 or OUT3 to 0..180 degrees (500..2500 us); takes 0.5 s
@@ -133,7 +133,7 @@ struct Parser {
         if (!num(w[1], 1, 10, v)) return fail("volume is 1 to 10");
         s.type = A_VOLUME; s.a = (int16_t)v;
       } else if (cmd == "move") {
-        if (!num(w[1], -270, 270, v)) return fail("move needs an angle from -270 to 270");
+        if (!num(w[1], -360, 360, v)) return fail("move needs an angle from -360 to 360");
         s.type = A_MOVE; s.a = (int16_t)lroundf(v); s.b = speedOf(w[2]);
         if (!s.b) return fail("speed is slow, medium or fast");
       } else if (cmd == "center") {

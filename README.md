@@ -8,7 +8,7 @@ Firmware for the AstroCore Pro v2 board (ESP32-S3). It keeps the v1.8 controls a
 - **Settings without editing code:** change them from your phone (Wi-Fi page), an SD card file or USB serial.
 - **Firmware updates** with one button (**Check for updates**, through your home Wi-Fi), or from the SD card or the Wi-Fi page.
 - **Battery warning**, receiver-loss failsafe and status LED patterns.
-- **Any dome servo:** 180°, 270° or continuous rotation.
+- **Any dome servo:** 180°, 270° or 360° positional, or continuous rotation.
 - **Saved settings survive firmware updates.**
 - **Favorite sounds:** name any MP3 on the card and play it with one tap on the Wi-Fi page.
 - **Custom animations:** build your own routines from blocks (dome moves, sounds, waits, repeats, OUT2/OUT3) and play them from the app or in personality mode.
@@ -92,13 +92,15 @@ Pick the servo in **Settings → Dome servo (OUT1) → Servo type**. The page th
 
 Changing the type loads suitable starting values, so a 180° servo is never driven to 270° and stalled against its end stop. Check the values afterwards.
 
-| | 180° servo | 270° servo | Continuous rotation |
-|---|---|---|---|
-| Starting values | 500–2500 µs, center 90°, endpoints 0° / 180° | 500–2500 µs, center 135°, endpoints 0° / 270° | Stop pulse 1500 µs, full speed at ±400 µs |
-| CH5 hold | Go to endpoint | Go to endpoint | Spin while held |
-| Centering (double click, Center button) | Yes | Yes | No. Without a position sensor the board can't know where the dome is |
-| Personality mode | Random positions within ± range of center | Same | Random spins (direction, speed, length) with pauses. Unlimited rotation; it usually turns back the way it came |
-| Receiver signal lost | Hold or return to center (setting) | Same | Stops |
+| | 180° servo | 270° servo | 360° servo (positional) | Continuous rotation |
+|---|---|---|---|---|
+| Starting values | 500–2500 µs, center 90°, endpoints 0° / 180° | 500–2500 µs, center 135°, endpoints 0° / 270° | 500–2500 µs, center 180°, endpoints 0° / 360° | Stop pulse 1500 µs, full speed at ±400 µs |
+| CH5 hold | Go to endpoint | Go to endpoint | Go to endpoint (180° each way: both meet at the back) | Spin while held |
+| Centering (double click, Center button) | Yes | Yes | Yes | No. Without a position sensor the board can't know where the dome is |
+| Personality mode | Random positions within ± range of center | Same | Same | Random spins (direction, speed, length) with pauses. Unlimited rotation; it usually turns back the way it came |
+| Receiver signal lost | Hold or return to center (setting) | Same | Same | Stops |
+
+**360° positional or continuous?** Both are sold as "360° servos". A *360° positional* servo (for example the Feetech FT6335M, "magnetic coded") goes to an angle anywhere in a full circle and holds it; set it up as **360° servo (positional)**. A *continuous rotation* servo can only spin at a speed; its name often ends in R (FS5106R). If a servo set up as continuous only moves a little and springs back when you let go of the button, it's a positional servo: choose 360° (or 180°/270°) instead.
 
 Some older 180° servos use 1000–2000 µs instead of 500–2500 µs. If yours only turns about 90° across the full range, or buzzes at the ends, change the two pulse settings.
 
@@ -189,8 +191,8 @@ The page shows:
 
   | Block | What it does |
   |---|---|
-  | **Move dome** | To an angle left or right of center, slow, medium or fast (180°/270° servos) |
-  | **Center dome** | Back to center, at a speed (180°/270° servos) |
+  | **Move dome** | To an angle left or right of center, slow, medium or fast (positional servos) |
+  | **Center dome** | Back to center, at a speed (positional servos) |
   | **Random move** | Like the Random move button |
   | **Spin** | At a speed for a time (continuous servos) |
   | **Play sound** | Any MP3 on the card (▶ previews it) |
@@ -207,7 +209,7 @@ The page shows:
 - **Play on droid** saves and plays it; **Done** saves and closes. Tap an animation on the card to play it, and tap it again to stop. Using the dome from the transmitter or the page, or the Center or Random move buttons, also stops it.
 - **Also play now and then in personality mode:** in personality mode, some moves are replaced by one of the animations marked this way. How often is set in **Settings → Personality mode → Play an animation instead of a move** (25 % by default; 0 = never).
 - Animations are saved on the SD card in `/animations/`, so they travel with the card. Up to 40 animations, up to 256 blocks each once repeats are counted. If you rename or delete a sound file an animation uses, that block is skipped.
-- A block that doesn't fit your servo type is skipped and says so: Move dome and Center dome on a continuous servo, and Spin on a 180°/270° servo.
+- A block that doesn't fit your servo type is skipped and says so: Move dome and Center dome on a continuous servo, and Spin on a positional servo.
 - Playing an animation turns personality mode off, the same as the other dome buttons on the page.
 
 **Sound files.** This card shows every MP3 on the SD card, by folder, with its size and what it's used for (Favorite, Startup sound, Mode sound). Big folders start closed; tap a folder to open it, or type in the search box.

@@ -318,7 +318,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 
 <section class="card pos"><h2>Dome calibration</h2>
  <p class="note" style="margin:0 0 8px">Drag to move the dome (this turns personality mode off). When it points where you want, save that spot as an endpoint or the center.</p>
- <div class="row"><input type="range" id="deg" min="0" max="270" value="135" oninput="degOut.textContent=this.value+'°';jog(this.value)" style="flex:1;min-width:200px"><b id="degOut" style="width:52px;text-align:right">135°</b></div>
+ <div class="row"><input type="range" id="deg" min="0" max="360" value="135" oninput="degOut.textContent=this.value+'°';jog(this.value)" style="flex:1;min-width:200px"><b id="degOut" style="width:52px;text-align:right">135°</b></div>
  <div class="row" style="margin-top:10px">
   <button onclick="nudge(-5)">−5°</button><button onclick="nudge(-1)">−1°</button><button onclick="nudge(1)">+1°</button><button onclick="nudge(5)">+5°</button>
  </div>
@@ -700,7 +700,7 @@ function animText(a){
 function sndLen(p){const f=sd&&sd.files?sd.files.find(x=>x.p===p):null;return f&&f.s?Math.max(.3,Math.min(120,f.s*8/128000)):1.5}
 // Works out when each block runs, the way the board plays them.
 function animSim(a){
- const st=sv('servoType',1),cont=st===2,ctr=sv('centerDeg',st===0?90:135),trav=st===0?180:270,rs=sv('rightEndDeg',trav)>=sv('leftEndDeg',0)?1:-1;
+ const st=sv('servoType',1),cont=st===2,trav=st===0?180:st===3?360:270,ctr=sv('centerDeg',trav/2),rs=sv('rightEndDeg',trav)>=sv('leftEndDeg',0)?1:-1;
  const vmax=sv('maxVelDps',60),acc=sv('accelDps2',180),ramp=sv('crRampMs',600)/1000,spd={slow:.35,medium:.65,fast:1};
  const steps=[];const flat=(bs,fw)=>bs.forEach((b,i)=>{const w=(i>0&&b.w)||(i===0&&fw);if(b.t==='repeat'){for(let k=0;k<b.n;k++)flat(b.body,k===0&&w)}else steps.push({b:b,w:w})});
  flat(a.blocks,false);
@@ -776,7 +776,7 @@ function edFind(id,list,parent){list=list||ed.a.blocks;for(let i=0;i<list.length
 function degLbl(d){d=Math.round(d);return d===0?'Center':d<0?(-d)+'° left':d+'° right'}
 function spinLbl(p){p=Math.round(p);return p===0?'Stopped':Math.abs(p)+'% '+(p<0?'left':'right')}
 function blkBody(b){
- const st=sv('servoType',1),cont=st===2,ctr=sv('centerDeg',st===0?90:135),trav=st===0?180:270,rs=sv('rightEndDeg',trav)>=sv('leftEndDeg',0)?1:-1;
+ const st=sv('servoType',1),cont=st===2,trav=st===0?180:st===3?360:270,ctr=sv('centerDeg',trav/2),rs=sv('rightEndDeg',trav)>=sv('leftEndDeg',0)?1:-1;
  const id=b.id,spdSel=`<select data-id="${id}" data-f="speed" onchange="edField(this)" aria-label="Speed">${['slow','medium','fast'].map(x=>`<option value="${x}"${b.speed===x?' selected':''}>${x[0].toUpperCase()+x.slice(1)}</option>`).join('')}</select>`;
  const skip=t=>`<p class="note" style="margin:0">${t}</p>`;
  switch(b.t){
@@ -828,7 +828,7 @@ function sheetOpen(to){
  sheetTo=to;const cont=sv('servoType',1)===2;
  const o=(t,sub,dis)=>`<button class="opt k-${AK[t]}" ${dis?'disabled':''} data-t="${t}" onclick="edAdd(this.dataset.t)"><span class="bico" style="background:${dis?'#5D6E8C':ACOL[AK[t]]}">${AICO[t]}</span><span><b>${ANAME[t]}</b><small>${sub}</small></span></button>`;
  const cat=(c,t)=>`<p class="cat"><i style="background:${ACOL[c]}"></i>${t}</p>`;
- $('sheetBody').innerHTML=cat('dome','Dome')+'<div class="opts">'+o('move',cont?'180°/270° servos only':'To an angle, at a speed',cont)+o('center',cont?'180°/270° servos only':'Back to the front',cont)+o('randommove','Anywhere in range')+o('spin',cont?'At a speed, for a time':'Continuous servos only',!cont)+'</div>'+
+ $('sheetBody').innerHTML=cat('dome','Dome')+'<div class="opts">'+o('move',cont?'Positional servos only':'To an angle, at a speed',cont)+o('center',cont?'Positional servos only':'Back to the front',cont)+o('randommove','Anywhere in range')+o('spin',cont?'At a speed, for a time':'Continuous servos only',!cont)+'</div>'+
   cat('snd','Sound')+'<div class="opts">'+o('sound','Any MP3 on the card')+o('random','From the numbered set')+o('stop','Cut it short')+o('volume','For this animation')+'</div>'+
   cat('time','Timing')+'<div class="opts">'+o('wait','A pause, in seconds')+o('repeat','Blocks inside, N times')+'</div>'+
   cat('out','Outputs')+'<div class="opts">'+o('out','OUT2 or OUT3 to a position')+'</div>';
@@ -961,7 +961,7 @@ function applyServoType(){
  document.querySelectorAll('#settings details').forEach(g=>g.hidden=![...g.querySelectorAll('.field')].some(f=>!f.hidden));
  document.querySelectorAll('.pos').forEach(e=>e.hidden=cr);
  document.querySelectorAll('.cr').forEach(e=>e.hidden=!cr);
- const r=$('deg'),max=t===0?180:270;r.max=max;if(+r.value>max){r.value=max;$('degOut').textContent=max+'°'}
+ const r=$('deg'),max=t===0?180:t===3?360:270;r.max=max;if(+r.value>max){r.value=max;$('degOut').textContent=max+'°'}
 }
 function field(d){
  const id='s_'+d.key;let input;

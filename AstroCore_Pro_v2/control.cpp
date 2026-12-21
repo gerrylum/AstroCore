@@ -817,7 +817,7 @@ static void applyServoType() {
     lastRandomizedTargetDeg = targetDeg;
   }
   lastWrittenUs = -1;
-  if (appliedServoType >= 0) logf("Servo type: %s", S.servoType == SERVO_180 ? "180" : S.servoType == SERVO_270 ? "270" : "continuous");
+  if (appliedServoType >= 0) logf("Servo type: %s", S.servoType == SERVO_180 ? "180" : S.servoType == SERVO_270 ? "270" : S.servoType == SERVO_360 ? "360 positional" : "continuous");
   appliedServoType = S.servoType;
 }
 

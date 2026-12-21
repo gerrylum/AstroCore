@@ -216,6 +216,7 @@ String listJson();                    // MP3s with sizes, folders, card space
 bool remove(const String &path, String *err);
 bool rename(const String &path, const String &newName, String *newPath, String *err);   // same folder
 bool makeDir(const String &name, String *err);                                          // new folder in the root
+bool removeDir(const String &dir, String *err);                                         // a folder and everything in it
 bool uploadBegin(const String &dir, const String &fileName, bool overwrite, bool makeDirs, String *err);   // makeDirs: create missing folders (folder upload)
 bool uploadWrite(const uint8_t *data, size_t len);
 bool uploadEnd(String *path, String *err);

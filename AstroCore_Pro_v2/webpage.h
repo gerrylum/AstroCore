@@ -107,6 +107,11 @@ span.rnd{cursor:default;display:inline-block;min-height:0;padding:2px 8px}
 .tag{font:600 10.5px var(--mono);padding:1px 6px;border-radius:3px;border:1px solid var(--seam-hi);color:#A9C6FF}
 .sdrow .acts{display:flex;gap:4px;grid-row:1/3;grid-column:2}.sdrow .acts button{padding:7px 10px}
 .sdrow input{font-size:13.5px;padding:6px 8px}
+#sdList .fbar{display:flex;justify-content:flex-end;padding:8px 0 4px;border-top:1px dashed rgba(140,170,220,.12)}
+#sdList .fbar>button{font-size:12.5px;padding:7px 11px;color:#FF9AA4;border-color:#5A2A36}
+#sdList .fbar.conf{display:block;margin:6px 0 4px;padding:12px 14px;border:1px solid #7A3340;border-radius:6px;background:rgba(122,51,64,.14)}
+#sdList .fbar.conf p{margin:0 0 10px;font-size:13.5px}#sdList .fbar.conf p.warn{color:var(--warn)}
+#sdList .fbar.conf .row{justify-content:flex-start}
 button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A1720);color:#FFD5DA}
 .upl{display:grid;grid-template-columns:1fr 90px;gap:4px 10px;align-items:center;font:12.5px var(--mono);margin-top:6px}
 .upl .st{text-align:right;color:var(--muted)}.upl .st.bad{color:var(--bad)}.upl .st.ok{color:var(--ok)}
@@ -495,7 +500,7 @@ async function setFileSetting(k,p){
 }
 
 // ---- sound files: SD card ----
-let sd=null,sdOpen={},sdDel=null,sdDelT=0,sdRen=null;
+let sd=null,sdOpen={},sdDel=null,sdDelT=0,sdRen=null,sdRmd=null;
 const fmtB=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
 const dirLabel=d=>d==='/'?'Main folder':d.slice(1);
 // Folder upload: "sounds/02/001.mp3" -> {dir:"/02", name:"001.mp3"}. The chosen folder itself is dropped,
@@ -532,7 +537,7 @@ function sdRender(){
   const fs=by[d].sort((a,b)=>a.p.localeCompare(b.p,undefined,{numeric:true,sensitivity:'base'}));
   const open=q||(d in sdOpen?sdOpen[d]:fs.length<=12);    // big folders start closed
   return `<details data-d="${esc(d)}" ${open?'open':''} ontoggle="sdOpen[this.dataset.d]=this.open"><summary>${esc(dirLabel(d))}<span class="n">${fs.length} file${fs.length===1?'':'s'}</span></summary>`+
-   (fs.length?fs.map(sdRow).join(''):'<p class="note">No MP3 files here yet.</p>')+'</details>';
+   (fs.length?fs.map(sdRow).join(''):'<p class="note">No MP3 files here yet.</p>')+(d==='/'?'':sdFolderBar(d))+'</details>';
  }).join('')||'<p class="note">No matching files.</p>';
 }
 function sdRow(f){
@@ -557,6 +562,28 @@ async function sdRandom(p,on){
  if(!r.ok){toast(r.error||'Could not change it');return}
  const f=sd.files.find(x=>x.p===p);if(f){if(on)delete f.x;else f.x=1}
  toast(on?base(p)+' can play at random again':base(p)+' left out of random play');sdRender();poll();
+}
+// Deleting a folder: a button at the bottom of the open folder, then a confirmation that says what goes with it
+function sdFolderBar(d){
+ const ed=esc(d);
+ if(sdRmd!==d)return `<div class="fbar"><button data-d="${ed}" onclick="sdRmd=this.dataset.d;sdRender()">Delete folder</button></div>`;
+ const pre=d.toLowerCase()+'/',inF=p=>p.toLowerCase().startsWith(pre);
+ const n=sd.files.filter(f=>inF(f.p)).length,subs=sd.dirs.filter(x=>inF(x)).length;
+ const w=[];
+ if(inF(settingVal('startupSoundFile')))w.push('the startup sound');
+ if(inF(settingVal('modeSoundFile')))w.push('the mode-change sound');
+ const fv=favs.filter(f=>inF(f.path)).length;if(fv)w.push(fv+' favorite'+(fv===1?'':'s'));
+ if(d.toLowerCase()==='/animations')w.push('your animations');
+ const what=(n?n+' MP3 file'+(n===1?'':'s'):'no MP3 files')+(subs?' and '+subs+' folder'+(subs===1?'':'s'):'');
+ return `<div class="fbar conf" role="alertdialog" aria-labelledby="rmdT"><p id="rmdT">Delete the folder <b>${esc(dirLabel(d))}</b> and everything in it (${what}, plus any other files)? This can't be undone.</p>`+
+  (w.length?`<p class="warn">It holds ${w.join(', ')}. After deleting, ${w.length===1&&!/favorites|animations/.test(w[0])?'that':'those'} will stop working.</p>`:'')+
+  `<div class="row"><button class="danger" id="rmdGo" data-d="${ed}" onclick="sdRmdir(this.dataset.d)">Delete folder</button><button onclick="sdRmd=null;sdRender()">Cancel</button></div></div>`;
+}
+async function sdRmdir(d){
+ const b=$('rmdGo');if(b){b.disabled=true;b.textContent='Deleting…'}
+ const r=await post('/api/sd/rmdir',{path:d});
+ sdRmd=null;
+ if(r.ok){toast('Deleted the folder '+dirLabel(d));delete sdOpen[d];if($('upDir').value===d)$('upDir').value='/';sdAfterChange()}else{toast(r.error||'Could not delete the folder');sdAfterChange()}
 }
 async function sdAfterChange(){files=null;await Promise.all([loadFavs(),loadSettings()]);await sdLoad()}
 async function sdDelete(p){

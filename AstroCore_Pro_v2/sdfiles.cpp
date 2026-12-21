@@ -148,9 +148,56 @@ void skipRepath(fs::FS &fs, const String &from, const String &to) {
   if (hit && !saveSkip(fs, next, &err)) logf("SD: %s", err.c_str());
 }
 
+// Drop every entry inside a deleted folder.
+void skipDropUnder(fs::FS &fs, const String &dir) {
+  std::vector<String> list, next;
+  readSkipList(fs, list);
+  String pre = dir + "/";
+  for (auto &p : list) if (!p.substring(0, pre.length()).equalsIgnoreCase(pre)) next.push_back(p);
+  String err;
+  if (next.size() != list.size() && !saveSkip(fs, next, &err)) logf("SD: %s", err.c_str());
+}
+
+// Delete a folder and everything in it: files of any kind and sub-folders, any depth.
+bool rmTree(fs::FS &fs, const String &dir, int depth, int &files, String *err) {
+  if (depth > 8) { *err = "The folders inside are nested too deeply"; return false; }
+  File d = fs.open(dir);
+  if (!d || !d.isDirectory()) { *err = "Folder not found"; return false; }
+  std::vector<String> kids, subs;
+  for (File f = d.openNextFile(); f; f = d.openNextFile()) {
+    String p = join(dir, baseName(f.name()));
+    if (f.isDirectory()) subs.push_back(p); else kids.push_back(p);
+  }
+  d.close();
+  for (auto &k : kids) { if (!fs.remove(k)) { *err = "Could not delete " + baseName(k); return false; } files++; }
+  for (auto &s : subs) if (!rmTree(fs, s, depth + 1, files, err)) return false;
+  if (!fs.rmdir(dir)) { *err = "Could not delete the folder " + baseName(dir); return false; }
+  return true;
+}
+
 }  // namespace
 
 const char *SKIP_FILE = "/random_skip.txt";
+
+bool removeDir(const String &dir, String *err) {
+  fs::FS *fs = fsOrErr(err);
+  if (!fs) return false;
+  if (dir == "/" || !dir.startsWith("/") || dir.endsWith("/") || dir.indexOf("..") >= 0 || !isDir(*fs, dir)) { *err = "Folder not found"; return false; }
+  if (upFile) { *err = "Wait for the upload to finish"; return false; }
+  String pre = dir + "/";
+  if (audio::nowPlayingPath().substring(0, pre.length()).equalsIgnoreCase(pre)) {
+    audio::stop();
+    for (int i = 0; i < 60 && audio::nowPlayingPath().length(); i++) delay(10);
+  }
+  int files = 0;
+  bool ok = rmTree(*fs, dir, 0, files, err);
+  logf("SD: deleted folder %s (%d files)%s", dir.c_str(), files, ok ? "" : ", stopped part way");
+  skipDropUnder(*fs, dir);
+  storage::spaceChanged();
+  audio::rescanTracks();
+  if (dir.equalsIgnoreCase("/animations")) anim::rescan();
+  return ok;
+}
 
 void readSkipList(fs::FS &fs, std::vector<String> &out) {
   out.clear();

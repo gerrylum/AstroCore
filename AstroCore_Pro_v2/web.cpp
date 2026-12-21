@@ -290,6 +290,7 @@ void routes() {
     bool ok = sdfiles::rename(server.arg("path"), server.arg("name"), &p, &e);
     sdResult(ok, e, ",\"path\":" + jsonStr(p));
   });
+  server.on("/api/sd/rmdir", HTTP_POST, [] { String e; bool ok = sdfiles::removeDir(server.arg("path"), &e); sdResult(ok, e); });
   server.on("/api/sd/mkdir", HTTP_POST, [] { String e; bool ok = sdfiles::makeDir(server.arg("name"), &e); sdResult(ok, e); });
   server.on("/api/sd/upload", HTTP_POST, handleSdUploadDone, handleSdUploadChunk);
   // Check for updates (GitHub releases, through home Wi-Fi)

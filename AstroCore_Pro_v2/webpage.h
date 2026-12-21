@@ -101,6 +101,9 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 .sdrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:7px 0;border-top:1px dashed rgba(140,170,220,.12)}
 .sdrow .nm{overflow-wrap:anywhere;font:500 13.5px var(--mono)}
 .sdrow .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.rnd{font:600 11px var(--mono);padding:4px 9px;min-height:30px;border-radius:15px;border:1px solid #2F6B55;background:rgba(61,220,151,.08);color:var(--ok);cursor:pointer;box-shadow:none}
+.rnd.off{border-color:var(--seam-hi);background:none;color:var(--muted)}
+span.rnd{cursor:default;display:inline-block;min-height:0;padding:2px 8px}
 .tag{font:600 10.5px var(--mono);padding:1px 6px;border-radius:3px;border:1px solid var(--seam-hi);color:#A9C6FF}
 .sdrow .acts{display:flex;gap:4px;grid-row:1/3;grid-column:2}.sdrow .acts button{padding:7px 10px}
 .sdrow input{font-size:13.5px;padding:6px 8px}
@@ -368,7 +371,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
   <label class="chk"><input type="checkbox" id="upOver"> Replace files that have the same name</label>
   <div id="sdNew" class="sdbar" hidden><input id="sdNewName" maxlength="40" placeholder="Folder name"><button class="pri" onclick="sdMkdir()">Create</button><button onclick="$('sdNew').hidden=true">Cancel</button></div>
   <div id="upProg" class="uplbox"></div>
-  <p class="note" style="margin:10px 0">Files in the main folder named with a number, like <b>0131 hello.mp3</b>, join the random and personality sounds. <b>Upload a folder</b> keeps its sub-folders, so a whole sound library goes on in one go.</p>
+  <p class="note" style="margin:10px 0">Personality mode and <b>Random sound</b> pick from every MP3 here, in any folder. Tap <b>Plays at random</b> on a file to leave it out. <b>Upload a folder</b> keeps its sub-folders, so a whole sound library goes on in one go.</p>
   <input type="search" id="sdQ" placeholder="Search files" oninput="sdRender()" style="margin-bottom:6px">
   <div id="sdList"></div>
  </div>
@@ -541,7 +544,19 @@ function sdRow(f){
   <div class="acts"><button title="Preview" aria-label="Preview ${esc(base(p))}" data-p="${ep}" onclick="preview(this.dataset.p)">▶</button>
   <button data-p="${ep}" onclick="sdRen=this.dataset.p;sdRender();const i=$('sdRenIn');i.focus();i.select()">Rename</button>
   <button class="${del?'danger':''}" data-p="${ep}" onclick="sdDelete(this.dataset.p)">${del?'Confirm':'Delete'}</button></div>
-  <div class="meta">${fmtB(f.s)}${sdUses(p).map(t=>`<span class="tag">${t}</span>`).join('')}</div></div>`;
+  <div class="meta">${fmtB(f.s)}${sdUses(p).map(t=>`<span class="tag">${t}</span>`).join('')}${sdRnd(f)}</div></div>`;
+}
+// Random play (personality mode, Random sound, CH3 single click) picks from every folder; a file can be left out.
+function sdRnd(f){
+ const sys=sdUses(f.p).some(t=>t!=='Favorite');
+ if(sys)return '<span class="rnd off" title="The startup and mode sounds are never played at random">Never random</span>';
+ return `<button class="rnd ${f.x?'off':''}" aria-pressed="${!f.x}" data-p="${esc(f.p)}" onclick="sdRandom(this.dataset.p,${f.x?1:0})" title="${f.x?'Left out of personality mode and Random sound. Tap to put it back':'Personality mode and Random sound can pick this. Tap to leave it out'}">${f.x?'Left out of random':'Plays at random'}</button>`;
+}
+async function sdRandom(p,on){
+ const r=await post('/api/sd/random',{path:p,on:on});
+ if(!r.ok){toast(r.error||'Could not change it');return}
+ const f=sd.files.find(x=>x.p===p);if(f){if(on)delete f.x;else f.x=1}
+ toast(on?base(p)+' can play at random again':base(p)+' left out of random play');sdRender();poll();
 }
 async function sdAfterChange(){files=null;await Promise.all([loadFavs(),loadSettings()]);await sdLoad()}
 async function sdDelete(p){
@@ -691,7 +706,7 @@ async function poll(){
    (s.motionNow?'Motion detected.':'Watching for motion.');
   for(const k of [3,4,5]){const v=s['ch'+k],m=s.motionInput===k-2;$('c'+k).textContent=m?(s.motionNow?'motion':'sensor'):v<0?'no signal':v+' µs';bar('b'+k,m?-1:v)}
   const c=[];
-  c.push(s.sd?`<span class="chip ok">${s.tracks} sounds on SD card</span>`:'<span class="chip bad">No SD card</span>');
+  c.push(s.sd?`<span class="chip ok">${s.tracks} random sounds</span>`:'<span class="chip bad">No SD card</span>');
   if(s.lowBatt)c.push('<span class="chip bad">Low battery</span>');
   if(s.playing)c.push(`<span class="chip ok">Playing${s.lastTrack?' #'+s.lastTrack:(s.now?' '+esc(s.now):'')}</span>`);
   if(favSd!==s.sd){favSd=s.sd;renderFavs()}
@@ -855,7 +870,7 @@ function blkBody(b){
   case 'volume':return `<div class="bf"><span class="note" style="margin:0">Level for the rest of the animation</span><select data-id="${id}" data-f="n" onchange="edField(this)" aria-label="Volume level">${[1,2,3,4,5,6,7,8,9,10].map(x=>`<option${b.n===x?' selected':''}>${x}</option>`).join('')}</select></div>`;
   case 'out':return `<div class="bf"><span class="note" style="margin:0">Output</span><select data-id="${id}" data-f="n" onchange="edField(this)" aria-label="Output"><option value="2"${b.n===2?' selected':''}>OUT2</option><option value="3"${b.n===3?' selected':''}>OUT3</option></select></div><div class="bf"><input type="range" min="0" max="180" value="${b.deg}" data-id="${id}" data-f="deg" oninput="edField(this)" aria-label="Position"><span class="lbl" id="lb${id}">${Math.round(b.deg)}°</span></div><p class="note" style="margin:0">For whatever is plugged into OUT${b.n}. It goes back to its own setting when the animation ends.</p>`;
   case 'repeat':return `<div class="bf"><span class="note" style="margin:0">Times</span><select data-id="${id}" data-f="n" onchange="edField(this)" aria-label="Times">${Array.from({length:20},(_,k)=>k+1).map(x=>`<option${b.n===x?' selected':''}>${x}</option>`).join('')}</select></div><div class="rbody">${blkList(b.body)}<button class="addb" data-id="${id}" onclick="sheetOpen(+this.dataset.id)">+ Add block inside</button></div>`;
-  case 'random':return skip('A random numbered sound from the card.');
+  case 'random':return skip('A random sound from the card, as personality mode picks them.');
   case 'stop':return skip('Stops the sound that\'s playing.');
  }
  return '';
@@ -894,7 +909,7 @@ function sheetOpen(to){
  const o=(t,sub,dis)=>`<button class="opt k-${AK[t]}" ${dis?'disabled':''} data-t="${t}" onclick="edAdd(this.dataset.t)"><span class="bico" style="background:${dis?'#5D6E8C':ACOL[AK[t]]}">${AICO[t]}</span><span><b>${ANAME[t]}</b><small>${sub}</small></span></button>`;
  const cat=(c,t)=>`<p class="cat"><i style="background:${ACOL[c]}"></i>${t}</p>`;
  $('sheetBody').innerHTML=cat('dome','Dome')+'<div class="opts">'+o('move',cont?'Positional servos only':'To an angle, at a speed',cont)+o('center',cont?'Positional servos only':'Back to the front',cont)+o('randommove','Anywhere in range')+o('spin',cont?'At a speed, for a time':'Continuous servos only',!cont)+'</div>'+
-  cat('snd','Sound')+'<div class="opts">'+o('sound','Any MP3 on the card')+o('random','From the numbered set')+o('stop','Cut it short')+o('volume','For this animation')+'</div>'+
+  cat('snd','Sound')+'<div class="opts">'+o('sound','Any MP3 on the card')+o('random','Like personality mode')+o('stop','Cut it short')+o('volume','For this animation')+'</div>'+
   cat('time','Timing')+'<div class="opts">'+o('wait','A pause, in seconds')+o('repeat','Blocks inside, N times')+'</div>'+
   cat('out','Outputs')+'<div class="opts">'+o('out','OUT2 or OUT3 to a position')+'</div>';
  $('sheet').hidden=$('shade').hidden=false;

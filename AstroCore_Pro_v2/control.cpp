@@ -449,13 +449,13 @@ static void updatePersonality(unsigned long now) {
     return;
   }
   if (inGuard || now < nextPersonalitySoundMs || audio::busy()) return;
-  if (!storage::soundsOk() || audio::trackCount() == 0) return;
+  if (!storage::soundsOk() || audio::randomCount() == 0) return;
   if (S.persSoundWaitForStop && !domeAtRest()) return;
 
-  int track = audio::pickRandomTrack();
-  if (!track) return;
+  String path;
+  if (!audio::pickRandomPath(&path)) return;
   soundFinishedRef = audio::finishedCount();
-  audio::playRoot(track);
+  audio::playFile(path.c_str());
   waitingForSoundEnd = true;
   soundStartedMs = now;
 }
@@ -538,8 +538,8 @@ static void setMuted(bool m) {
 
 static void playManualRandom() {
   if (!storage::soundsOk()) return;
-  int t = audio::pickRandomTrack();
-  if (t) audio::playRoot(t);          // a new sound replaces one that is still playing
+  String path;                        // any folder, minus the sounds left out of random play
+  if (audio::pickRandomPath(&path)) audio::playFile(path.c_str());   // a new sound replaces one that is still playing
 }
 
 static void toggleWifi() {
@@ -581,7 +581,7 @@ static void updateBattery(unsigned long now) {
 
 static void updateLed(unsigned long now, bool rcLost) {
   uint32_t duty;
-  if (!storage::soundsOk() || audio::trackCount() == 0) duty = (now / 125) % 2 ? 255 : 0;                  // fast blink: SD card or sounds missing
+  if (!storage::soundsOk() || audio::randomCount() == 0) duty = (now / 125) % 2 ? 255 : 0;                  // fast blink: SD card or sounds missing
   else if (lowBattery) { uint32_t p = now % 1500; duty = (p < 120 || (p > 240 && p < 360)) ? 255 : 0; }  // double blink
   else if (!personalityMode && rcLost) duty = (now / 500) % 2 ? 255 : 0;                        // slow blink: no receiver
   else if (personalityMode) { float ph = (now % 3000) / 3000.0f; duty = (uint32_t)(20 + 235 * (0.5f - 0.5f * cosf(2 * PI * ph))); }  // breathing

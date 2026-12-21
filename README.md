@@ -50,11 +50,12 @@ No extra libraries are needed. The MP3 decoder (minimp3, public domain) is inclu
 
 ## 2. SD card
 
-Same layout as v1.8, so your existing card works as-is:
+Your v1.8 card works as-is:
 
 | Path | Use |
 |---|---|
-| `/0001.mp3` … `/0130.mp3` | Random and personality sounds. Any number of them, counted automatically, so no `TRACK_MAX_RANDOM` setting is needed. Names may carry text after the number (`0007 whistle.mp3`). |
+| Any MP3, in the main folder or in folders up to two levels deep | Random and personality sounds. Personality mode, **Random sound**, CH3 single click and the animation **Random sound** block pick from every MP3 on the card, except the startup and mode-change sounds and any you leave out (see **Sound files**, section 7). Up to about 800 sounds. Your v1.8 `/0001.mp3` … `/0130.mp3` files work as before. |
+| `/random_skip.txt` | Sounds left out of random play (made by the Wi-Fi page). One `/path/file.mp3` per line; can also be edited on a computer |
 | `/02/001.mp3` | Default startup and mode-change sound. You can choose any other file in Settings → Sound (section 7) |
 | `/03/` | **No longer needed.** Volume cues are now generated tones. |
 | `/animations/` | Your animations (made by the Wi-Fi page, see section 7), one small text file each |
@@ -68,7 +69,7 @@ Any MP3 bitrate or sample rate works, mono or stereo. FAT32-formatted cards up t
 
 | Input | Action |
 |---|---|
-| CH3 single click | Random sound (manual mode). Uses a shuffle, so every sound plays once before any repeats. |
+| CH3 single click | Random sound (manual mode), from any folder (section 2). Uses a shuffle, so every sound plays once before any repeats, never the same one twice in a row. |
 | CH3 double click | Personality mode on/off (plays the mode change sound) |
 | CH3 triple click | **New:** Wi-Fi on/off (rising/falling chirp) |
 | Hold CH3 + CH5 right / left | **Volume up / down** one level per push; keep CH5 held to keep going. Press CH3 first, then CH5. The dome doesn't move while CH3 is held. A rising pair of beeps means up, a falling pair down, a single blip that you're already at 10 (or 1). Works in personality mode too. If your transmitter mixes CH5 and CH6 onto CH5 (two dome buttons), that's CH3 + either dome button |
@@ -190,7 +191,7 @@ The page shows:
 
 **Favorite sounds.** Press **Edit** on the Favorite sounds card, then **+ Add favorite**. Pick a file from the list (type to search, ▶ to preview), and give it a name; the name is filled in from the file name if you leave it blank. Use ↑ ↓ to reorder and ✕ to remove, then **Save favorites**.
 
-- Any MP3 on the card can be a favorite, including files in folders (two levels deep), not just the numbered `/0001.mp3` sounds.
+- Any MP3 on the card can be a favorite, including files in folders (two levels deep), not just the main folder.
 - Up to 40 favorites, names up to 32 characters.
 - The list is saved on the SD card as `/favorites.txt`, so it stays with the sounds it points to. If a favorite's file is no longer on the card, its button is dashed and says so.
 - Tapping a favorite plays it straight away, replacing any sound that's playing. It works in manual and personality mode.
@@ -205,7 +206,7 @@ The page shows:
   | **Random move** | Like the Random move button |
   | **Spin** | At a speed for a time (continuous servos) |
   | **Play sound** | Any MP3 on the card (▶ previews it) |
-  | **Random sound** | A random numbered sound |
+  | **Random sound** | A random sound, picked the way personality mode picks them |
   | **Stop sound** | Stops the sound that's playing |
   | **Volume** | Changes the volume for the rest of the animation, then puts it back |
   | **Wait** | A pause in seconds |
@@ -221,7 +222,7 @@ The page shows:
 - A block that doesn't fit your servo type is skipped and says so: Move dome and Center dome on a continuous servo, and Spin on a positional servo.
 - Playing an animation turns personality mode off, the same as the other dome buttons on the page.
 
-**Sound files.** This card shows every MP3 on the SD card, by folder, with its size and what it's used for (Favorite, Startup sound, Mode sound). Big folders start closed; tap a folder to open it, or type in the search box.
+**Sound files.** This card shows every MP3 on the SD card, by folder, with its size and what it's used for (Favorite, Startup sound, Mode sound). Each file also shows **Plays at random** (green): personality mode and Random sound can pick it. Tap it to switch to **Left out of random**, and tap again to put it back. The startup and mode-change sounds show **Never random**. The list is saved on the card (`/random_skip.txt`) and follows a file when you rename it. Big folders start closed; tap a folder to open it, or type in the search box.
 - **Upload:** pick the folder under **Upload to**, press **Upload MP3s** and choose one or more files. Each file shows its progress. A file with the same name as one already in that folder is skipped, unless you tick **Replace files that have the same name**. Only MP3s can be uploaded.
 - **Upload a folder:** choose a folder on your computer (for example your whole sound library). Its contents go into the main folder and its sub-folders are kept, so `sounds/02/001.mp3` becomes `/02/001.mp3`. Files that aren't MP3s, hidden files and anything more than two folders deep are skipped. Works in Chrome, Edge and Safari on a computer.
 - **Random and personality sounds:** files in the main folder named with a number (`0131 hello.mp3`) join them straight away. No restart needed.

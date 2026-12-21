@@ -317,6 +317,7 @@ void scanTracks() {
     }
   }
   std::sort(found.begin(), found.end(), [](const TrackEntry &a, const TrackEntry &b) { return a.num < b.num; });
+  rebuildRandom(fs);
   std::lock_guard<std::mutex> lk(tracksMx);
   tracks.swap(found);
   bagStale = true;
@@ -328,7 +329,7 @@ bool begin() {
   pinMode(pins::AMP_EN, OUTPUT);
   digitalWrite(pins::AMP_EN, LOW);
   scanTracks();
-  logf("Audio: %d numbered sounds on the SD card", (int)tracks.size());
+  logf("Audio: %d numbered sounds, %d sounds for random play", (int)tracks.size(), randomCount());
   i2s.setPins(pins::I2S_BCLK, pins::I2S_LRCK, pins::I2S_DOUT);
   if (!i2s.begin(I2S_MODE_STD, rate, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) {
     setErr("I2S start failed");
@@ -363,7 +364,7 @@ int lastTrack() { return g_lastTrack; }
 int trackCount() { std::lock_guard<std::mutex> lk(tracksMx); return (int)tracks.size(); }
 void rescanTracks() {
   scanTracks();
-  logf("Audio: %d numbered sounds on the SD card", trackCount());
+  logf("Audio: %d numbered sounds, %d sounds for random play", trackCount(), randomCount());
 }
 String nowPlayingPath() {
   portENTER_CRITICAL(&nameMux);

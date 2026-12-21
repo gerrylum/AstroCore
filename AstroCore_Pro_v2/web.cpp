@@ -111,7 +111,7 @@ void handleStatus() {
   o += ",\"anim\":" + jsonStr(s.animName) + ",\"animMs\":" + String(s.animMs);
   o += ",\"personality\":" + String(s.personality ? "true" : "false");
   o += ",\"volLevel\":" + String(s.volumeLevel) + ",\"muted\":" + (s.muted ? "true" : "false") + ",\"volPct\":" + String(audio::volumePct());
-  o += ",\"sd\":" + String(s.soundsOk ? "true" : "false") + ",\"tracks\":" + String(audio::trackCount());
+  o += ",\"sd\":" + String(s.soundsOk ? "true" : "false") + ",\"tracks\":" + String(audio::randomCount());
   o += ",\"playing\":" + String(audio::busy() ? "true" : "false") + ",\"lastTrack\":" + String(audio::lastTrack());
   o += ",\"now\":" + jsonStr(audio::nowPlaying());
   o += ",\"audioErr\":" + jsonStr(audio::lastError());
@@ -283,6 +283,7 @@ void routes() {
   server.on("/api/anims/stop", HTTP_POST, [] { sendJson(controlCommand(CMD_ANIM_STOP) ? "{\"ok\":true}" : "{\"ok\":false}"); });
   // SD card file manager
   server.on("/api/sd", HTTP_GET, [] { sendJson(sdfiles::listJson()); });
+  server.on("/api/sd/random", HTTP_POST, [] { String e; bool ok = sdfiles::setRandom(server.arg("path"), server.arg("on") == "1", &e); sdResult(ok, e); });
   server.on("/api/sd/delete", HTTP_POST, [] { String e; bool ok = sdfiles::remove(server.arg("path"), &e); sdResult(ok, e); });
   server.on("/api/sd/rename", HTTP_POST, [] {
     String e, p;

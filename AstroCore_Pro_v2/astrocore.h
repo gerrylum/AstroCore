@@ -2,6 +2,7 @@
 #pragma once
 #include <Arduino.h>
 #include <FS.h>
+#include <vector>
 
 #define AC_FW_VERSION "1.0"
 
@@ -120,7 +121,7 @@ void playFolder(int folder, int file);  // /02/001.mp3 ...
 void playFile(const char *path);     // any MP3 on the card, e.g. "/04/r2 scream.mp3"
 String nowPlaying();                 // file name of the sound playing ("" if none)
 String nowPlayingPath();             // full path of the sound playing ("" if none)
-void rescanTracks();                 // re-count the numbered sounds after files change (any task)
+void rescanTracks();                 // re-scan the card after files change: numbered sounds and the random list (web task or setup)
 void stop();
 void setVolumePct(int pct);
 int volumePct();
@@ -133,6 +134,9 @@ uint32_t finishedCount();            // increments every time a sound finishes (
 int lastTrack();
 int trackCount();                    // numbered root tracks found on the SD card
 int pickRandomTrack();               // shuffle-bag random root track (0 if none)
+int randomCount();                   // MP3s that random play can pick (any folder, minus the ones left out)
+bool pickRandomPath(String *out);    // shuffle-bag pick from the random list (false if none)
+void rebuildRandom(fs::FS *fs);      // randlist.cpp: re-read the card into the random list (called by rescanTracks)
 const char *lastError();
 }  // namespace audio
 
@@ -216,6 +220,11 @@ bool uploadBegin(const String &dir, const String &fileName, bool overwrite, bool
 bool uploadWrite(const uint8_t *data, size_t len);
 bool uploadEnd(String *path, String *err);
 void uploadAbort();
+// Sounds left out of random play (personality mode, Random sound, CH3 single click, the animation "random" block).
+// Kept on the card as /random_skip.txt, one path per line, so it travels with the sounds.
+extern const char *SKIP_FILE;
+void readSkipList(fs::FS &fs, std::vector<String> &out);
+bool setRandom(const String &path, bool on, String *err);   // on = may be picked at random
 }  // namespace sdfiles
 
 namespace web {

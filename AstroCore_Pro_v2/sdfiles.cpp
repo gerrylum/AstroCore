@@ -81,6 +81,7 @@ void stopIfPlaying(const String &path) {
   for (int i = 0; i < 60 && audio::nowPlayingPath().equalsIgnoreCase(path); i++) delay(10);
 }
 
+std::vector<String> walkSkip;            // filled by listJson for walk()
 void walk(fs::FS &fs, const String &dirPath, int depth, String &files, String &dirs, int &count) {
   File dir = fs.open(dirPath);
   if (!dir || !dir.isDirectory()) return;
@@ -96,6 +97,7 @@ void walk(fs::FS &fs, const String &dirPath, int depth, String &files, String &d
     if (count++) files += ',';
     files += "{\"p\":"; jsonEsc(files, path);
     files += ",\"s\":"; files += String((uint32_t)f.size());
+    for (auto &k : walkSkip) if (k.equalsIgnoreCase(path)) { files += ",\"x\":1"; break; }   // left out of random play
     files += '}';
   }
   dir.close();
@@ -120,14 +122,68 @@ bool flushUpload() {
   return ok;
 }
 
+// ---- sounds left out of random play: /random_skip.txt ----
+const char *SKIP_TMP = "/random_skip.tmp";
+bool saveSkip(fs::FS &fs, const std::vector<String> &list, String *err) {
+  File f = fs.open(SKIP_TMP, FILE_WRITE);
+  if (!f) { *err = "Could not write to the SD card"; return false; }
+  bool ok = f.print("# AstroCore: sounds personality mode and Random sound never pick, one path per line\n") > 0;
+  for (auto &p : list) ok &= f.print(p + "\n") > 0;
+  f.close();
+  if (!ok) { fs.remove(SKIP_TMP); *err = "Could not write to the SD card"; return false; }
+  fs.remove(SKIP_FILE);
+  if (!fs.rename(SKIP_TMP, SKIP_FILE)) { *err = "Could not save random_skip.txt"; return false; }
+  return true;
+}
+// Change one path in the list (to "" removes it). Used when a file is renamed or deleted.
+void skipRepath(fs::FS &fs, const String &from, const String &to) {
+  std::vector<String> list, next;
+  readSkipList(fs, list);
+  bool hit = false;
+  for (auto &p : list) {
+    if (p.equalsIgnoreCase(from)) { hit = true; if (to.length()) next.push_back(to); }
+    else next.push_back(p);
+  }
+  String err;
+  if (hit && !saveSkip(fs, next, &err)) logf("SD: %s", err.c_str());
+}
+
 }  // namespace
+
+const char *SKIP_FILE = "/random_skip.txt";
+
+void readSkipList(fs::FS &fs, std::vector<String> &out) {
+  out.clear();
+  File f = fs.open(SKIP_FILE);
+  if (!f) return;
+  while (f.available() && out.size() < 1500) {
+    String l = f.readStringUntil('\n');
+    l.trim();
+    if (l.length() && l[0] == '/') out.push_back(l);
+  }
+  f.close();
+}
+
+bool setRandom(const String &path, bool on, String *err) {
+  fs::FS *fs = fsOrErr(err);
+  if (!fs) return false;
+  if (!favorites::validPath(path) || !fs->exists(path)) { *err = "File not found"; return false; }
+  std::vector<String> list, next;
+  readSkipList(*fs, list);
+  for (auto &p : list) if (!p.equalsIgnoreCase(path)) next.push_back(p);
+  if (!on) next.push_back(path);
+  if (!saveSkip(*fs, next, err)) return false;
+  logf("SD: %s %s random play", path.c_str(), on ? "back in" : "left out of");
+  audio::rescanTracks();
+  return true;
+}
 
 String listJson() {
   String files, dirs = "[", err;
   files.reserve(4096);
   int count = 0;
   fs::FS *fs = fsOrErr(&err);
-  if (fs) walk(*fs, "/", 0, files, dirs, count);
+  if (fs) { readSkipList(*fs, walkSkip); walk(*fs, "/", 0, files, dirs, count); walkSkip.clear(); }
   dirs += ']';
   String o; o.reserve(files.length() + dirs.length() + 160);
   o += "{\"ok\":"; o += fs ? "true" : "false";
@@ -149,6 +205,7 @@ bool remove(const String &path, String *err) {
   stopIfPlaying(path);
   if (!fs->remove(path)) { *err = "Could not delete " + baseName(path); return false; }
   logf("SD: deleted %s", path.c_str());
+  skipRepath(*fs, path, "");
   storage::spaceChanged();
   audio::rescanTracks();
   return true;
@@ -171,6 +228,7 @@ bool rename(const String &path, const String &newName, String *newPath, String *
   *newPath = to;
   // Keep everything that points at the file working.
   favorites::renamePath(path, to);
+  skipRepath(*fs, path, to);
   bool settingsChanged = false;
   if (path.equalsIgnoreCase(S.startupSoundFile)) { settingsSet("startupSoundFile", to.c_str()); settingsChanged = true; }
   if (path.equalsIgnoreCase(S.modeSoundFile)) { settingsSet("modeSoundFile", to.c_str()); settingsChanged = true; }

@@ -195,6 +195,10 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 .rst:first-child{border-top:0}.rst .t{font:12px var(--mono);color:var(--muted);white-space:nowrap}
 .rst b.bad{color:var(--bad)}.rst b.warn{color:var(--warn)}.rst .x{grid-column:2;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
 .rst code{font:11.5px var(--mono);color:var(--ink)}
+.fold{border:0}.fold>summary{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.fold>summary::-webkit-details-marker{display:none}.fold>summary h2{margin:0}
+.fold>summary h2::before{content:"\25B8";color:var(--accent);width:10px}.fold[open]>summary h2::before{content:"\25BE"}
+.fold[open]>summary .mini{display:none}.fold>summary .mini{margin:0;font:400 13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.fold>.fb{margin-top:14px}
 .dlog{max-height:420px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11.5px/1.45 var(--mono);background:var(--well);padding:10px;border:1px solid var(--seam);border-radius:4px;margin:8px 0 0}
 /* check for updates */
 .upd{padding:12px;border:1px solid var(--seam);border-radius:5px;background:var(--well);margin-bottom:12px}
@@ -357,13 +361,16 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  </div>
 </section>
 
-<section class="card" id="diagCard"><h2>Diagnostics</h2>
+<section class="card" id="diagCard"><details class="fold" id="dgDet" ontoggle="dgFold(this.open)">
+ <summary><h2>Diagnostics</h2><p class="note mini" id="dgMini">Loading…</p></summary>
+ <div class="fb">
  <p class="note" id="dgSum" style="margin:0 0 8px">Loading…</p>
  <div id="dgRst"></div>
  <div class="row" style="margin-top:10px"><button onclick="dgLoad()">Refresh</button><button onclick="dgDownload()">Download log</button><button onclick="dgCopy()">Copy log</button><button onclick="dgClear()">Clear history</button></div>
  <details id="dgLogBox" style="margin-top:10px"><summary>Log</summary><pre class="dlog" id="dgLog"></pre></details>
  <p class="note" style="margin:10px 0 0">The board keeps its log through restarts (but not through switching the power off), so after an unexpected restart the lines before it are still here. Times are worked out from this device's clock. To report a problem, use <b>Download log</b> and send the file.</p>
-</section>
+ </div>
+</details></section>
 
 <section class="card"><h2>Firmware</h2>
  <div class="upd" id="upd">
@@ -632,7 +639,7 @@ async function poll(){
   else if(s.homeState==='trying')c.push(`<span class="chip">Trying ${esc(s.trySsid)}…</span>`);
   else if(s.homeState==='failed')c.push(`<span class="chip warn">Home Wi-Fi not found</span>`);
   if(s.anim)c.push(`<span class="chip ok">Animation: ${esc(s.anim)}</span>`);
-  if(DG&&DG.restarts&&DG.restarts[0]&&dgBad(DG.restarts[0].code))c.push(`<a class="chip warn" href="#diagCard" style="text-decoration:none">Unexpected restart: ${esc(DG.restarts[0].reason)}</a>`);
+  if(DG&&DG.restarts&&DG.restarts[0]&&dgBad(DG.restarts[0].code))c.push(`<a class="chip warn" href="#diagCard" onclick="$('dgDet').open=true" style="text-decoration:none">Unexpected restart: ${esc(DG.restarts[0].reason)}</a>`);
   animStatus(s);
   homeBox(s);
   $('chips').innerHTML=c.join('');
@@ -902,6 +909,8 @@ let DG=null,dgAt=0;
 const dgBad=c=>[4,5,6,7,15].indexOf(c)>=0?'bad':[9,14].indexOf(c)>=0?'warn':'';
 function dur(s){s=Math.round(s);if(s<60)return s+' s';const m=Math.floor(s/60);if(m<60)return m+' min '+(s%60)+' s';const h=Math.floor(m/60);if(h<48)return h+' h '+(m%60)+' min';return Math.floor(h/24)+' days '+(h%24)+' h'}
 function clock(ms){const d=new Date(ms),p=n=>String(n).padStart(2,'0'),t=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());return new Date().toDateString()===d.toDateString()?t:(d.getMonth()+1)+'/'+d.getDate()+' '+t}
+function dgFold(open){try{localStorage.setItem('dgOpen',open?'1':'')}catch(e){}}
+try{if(localStorage.getItem('dgOpen'))$('dgDet').open=true}catch(e){}
 async function dgLoad(){
  try{DG=await (await fetch('/api/diag',{cache:'no-store'})).json();dgAt=Date.now()}catch(e){$('dgSum').textContent='Could not read the diagnostics.';return}
  const start=dgAt-DG.uptimeMs,r=DG.restarts||[];
@@ -915,6 +924,8 @@ async function dgLoad(){
    (e.crash?`<span class="x">Crash details: <code>${esc(e.crash)}</code></span>`:'')+'</div>';
  }).join(''):'<p class="note" style="margin:0">No restarts recorded yet.</p>';
  $('dgLog').textContent=dgText(false);
+ const last=r[0],bad=last?dgBad(last.code):'';
+ $('dgMini').innerHTML=`Running for ${dur(DG.uptimeMs/1000)}`+(last?` · last restart: <b style="${bad?'color:var(--'+bad+')':''}">${esc(last.reason)}</b>`:'')+'. Tap to see the log and restart history.';
 }
 // Turns "[  123.4] text" into clock times.
 function dgLines(txt,base){return String(txt||'').split('\n').filter(l=>l).map(l=>{const m=/^\[\s*([0-9.]+)\]\s?(.*)$/.exec(l);return m?clock(base+parseFloat(m[1])*1000)+'  '+m[2]:l}).join('\n')}

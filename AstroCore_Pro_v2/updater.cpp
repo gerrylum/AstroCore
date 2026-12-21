@@ -208,8 +208,9 @@ bool start(int job, String *why) {
   if (!web::homeIp().length()) { if (why) *why = "Connect the droid to your home Wi-Fi first. It downloads updates through it."; return false; }
   running = true;
   state = job == 1 ? S_CHECKING : S_INSTALLING;
-  // TLS needs a big stack; core 0 with the web task, low priority so the page stays responsive
-  if (xTaskCreatePinnedToCore(jobTask, "update", 12288, (void *)(intptr_t)job, 1, nullptr, 0) != pdPASS) {
+  // TLS needs a big stack. Core 0 at idle priority, like the web task: a slow
+  // handshake or download must never starve the idle task (task watchdog).
+  if (xTaskCreatePinnedToCore(jobTask, "update", 12288, (void *)(intptr_t)job, tskIDLE_PRIORITY, nullptr, 0) != pdPASS) {
     running = false;
     setErr("Not enough memory to start.");
     if (why) *why = err;

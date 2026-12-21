@@ -553,7 +553,13 @@ void begin() {
   routes();
   WiFi.onEvent(onStaDisconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   wantOn = S.wifiEnabled != 0;
-  xTaskCreatePinnedToCore(webTask, "web", 8192, nullptr, 2, nullptr, 0);
+  // Idle priority on purpose. The WebServer library busy-waits (up to 5 s per read,
+  // without yielding) when a client sends part of a request and stalls, which
+  // happens on Wi-Fi (a phone sleeping, the AP changing channel when home Wi-Fi
+  // joins). Above idle priority that starved core 0's idle task and the task
+  // watchdog restarted the board. At idle priority the two share the core, so a
+  // stalled client only holds up the page.
+  xTaskCreatePinnedToCore(webTask, "web", 8192, nullptr, tskIDLE_PRIORITY, nullptr, 0);
 }
 
 void setEnabled(bool on) { wantOn = on; }

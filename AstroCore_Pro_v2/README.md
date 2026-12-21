@@ -121,7 +121,7 @@ The **Remote** card on the Wi-Fi page does everything the transmitter does, so a
 | CH5 hold left/right | Hold **◀ Dome** or **Dome ▶**. Release to stop. If the phone loses its connection while you're holding, the dome stops on its own within a second |
 | CH5 double click | **Center** (180°/270° servos) |
 | — | **Random move**: one dome move to a random spot within the personality roaming range, at a random speed (40–100 % of top speed). With a continuous servo, one random spin using the personality spin settings. App only |
-| CH3 double click | **Personality mode** |
+| CH3 double click | **Personality mode**. After a tap the button rests for 1.5 seconds (it dims), so an accidental double tap can't switch the mode straight back |
 | CH3 single click | **Random sound** (plus **Stop sound** and favorites) |
 | CH3 + CH5 / CH3 long press | Speaker buttons: **volume down** (one wave), **volume up** (two waves) and **mute** (speaker with an ✕; it lights up while muted). 10 levels, with the same tones |
 | — | **Motion sensor mode** (when a sensor is set up, section 6) |

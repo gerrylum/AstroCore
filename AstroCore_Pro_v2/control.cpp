@@ -361,8 +361,20 @@ static void resetCh3InputState() {
   pressedStateCh3 = false; lastCh3EdgeMs = millis();
 }
 
+// A second press of the app's personality button within this time is ignored, so an accidental
+// double tap can't turn the mode straight back on (or off). Only button presses are held back.
+static const unsigned long PERS_LOCK_MS = 1500;
+static unsigned long persChangedMs = 0;
+static bool persEverChanged = false;
+static bool persLocked(bool want) {
+  if (want == personalityMode || !persEverChanged || millis() - persChangedMs >= PERS_LOCK_MS) return false;
+  logf("Personality mode press ignored: pressed again within %.1f s", PERS_LOCK_MS / 1000.0);
+  return true;
+}
+
 static void setPersonality(bool on, bool withSound, const char *why = "") {
   if (on == personalityMode) return;
+  persChangedMs = millis(); persEverChanged = true;
   if (animP) animEnd("personality mode changed");
   motionStarted = false;               // any change hands control back to the user; the sensor code re-marks its own
   if (!on) motionNeedsClear = motionActive;   // don't restart straight away on the same motion
@@ -844,8 +856,8 @@ static void runCommand(const Cmd &c) {
     case CMD_VOLUME_STEP: stepVolume(c.a); break;                       // +1 up, -1 down
     case CMD_SET_VOLUME_LEVEL: setVolumeLevel(c.a, true); break;
     case CMD_MUTE: setMuted(c.a == 2 ? !volumeMuted : c.a != 0); break;  // 0 unmute, 1 mute, 2 toggle
-    case CMD_TOGGLE_PERSONALITY: setPersonality(!personalityMode, true, "app or USB toggle"); break;
-    case CMD_SET_PERSONALITY: setPersonality(c.a != 0, true, "app button"); break;
+    case CMD_TOGGLE_PERSONALITY: if (!persLocked(!personalityMode)) setPersonality(!personalityMode, true, "app or USB toggle"); break;
+    case CMD_SET_PERSONALITY: if (!persLocked(c.a != 0)) setPersonality(c.a != 0, true, "app button"); break;
     case CMD_CENTER: if (animP) animEnd("stopped"); if (!personalityMode && !servoContinuous()) { centerCommandActive = true; commandTargetDeg = centerDeg(); } break;
     case CMD_GOTO_DEG:
       if (servoContinuous()) break;

@@ -208,6 +208,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 @media (prefers-reduced-motion:reduce){.spin{animation:none;border-top-color:var(--seam-hi);background:var(--accent)}}
 
 /* Tablets and opened foldables: menu on the left, one section at a time (phones keep the single page) */
+#pers.rest{opacity:.65;cursor:default}
 #side,.sgl{display:none}
 @media (min-width:640px) and (min-height:500px){
  body.lay{padding-left:88px}
@@ -295,7 +296,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  </div>
  <p class="note" style="margin:6px 0 12px">Hold ◀ or ▶ to turn the dome, like holding CH5. Random move sends it to a random spot at a random speed.</p>
  <div class="row">
-  <button id="pers" onclick="cmd('personality',S.personality?0:1)">Personality mode</button>
+  <button id="pers" onclick="persTap()">Personality mode</button>
   <button id="motionBtn" onclick="cmd('motion',2)" hidden>Motion sensor mode</button>
   <button onclick="cmd('random')">Random sound</button>
   <button onclick="cmd('stop')">Stop sound</button>
@@ -1208,6 +1209,16 @@ function upload(){
 loadSettings();loadFavs();sdLoad();poll();setInterval(poll,800);updLoad();dgLoad();
 
 // ---- tablets and opened foldables: menu on the left, one section at a time ----
+// Personality button: after a tap it rests for 1.5 s, so a double tap can't switch the mode straight back
+var persBusy=0;
+function persTap(){
+ if(persBusy)return;
+ const b=$('pers'),want=S.personality?0:1;
+ persBusy=1;b.disabled=true;b.classList.add('rest');
+ S.personality=!!want;b.classList.toggle('on',!!want);
+ cmd('personality',want);
+ setTimeout(()=>{persBusy=0;b.disabled=false;b.classList.remove('rest')},1500);
+}
 var layMQ=matchMedia('(min-width:640px) and (min-height:500px)'),sideMQ=matchMedia('(min-width:820px) and (min-height:500px)');
 var SECS=['remote','anim','fav','sounds','wifi','settings','diag','fw'],sec='remote',sgCur='';
 function navN(id,n){const e=$(id);if(e)e.textContent=n?n:''}

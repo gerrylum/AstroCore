@@ -44,6 +44,7 @@ static void sdFirmwareLoader() {
     SD_MMC.remove("/firmware_error.txt");
     SD_MMC.end();
     blink(3, 150);                         // 3 quick blinks = new firmware installed
+    diag::noteRestart("firmware update from the SD card");
     ESP.restart();
   }
   g_loaderMessage = String("firmware.bin rejected: ") + Update.errorString();

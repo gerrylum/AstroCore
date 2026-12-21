@@ -262,6 +262,16 @@ bool personalityAvailable();
 void update();                        // web task: serves requestPersonality()
 }  // namespace anim
 
+namespace diag {                      // restart reasons, a log that survives restarts, crash details
+void begin();                         // first thing in setup()
+void addLog(const char *line, size_t n);
+void tick(unsigned long now);         // control loop: uptime and memory health
+void noteRestart(const char *why);    // just before ESP.restart(), so the next start can say why
+String logText();
+String json();
+void clearHistory();
+}  // namespace diag
+
 namespace updater {                   // "Check for updates" from GitHub releases (needs home Wi-Fi)
 void begin();
 bool startCheck(String *why);         // runs in the background; see statusJson()

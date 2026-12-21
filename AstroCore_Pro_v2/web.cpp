@@ -10,7 +10,6 @@
 #include <algorithm>
 #include "webpage.h"
 
-extern String g_logText();
 
 namespace web {
 namespace {
@@ -169,7 +168,7 @@ void handleCmd() {
     ok = storage::soundsOk() && favorites::validPath(p);
     if (ok) audio::playFile(p.c_str());
   }
-  else if (c == "reboot") { sendJson("{\"ok\":true}"); delay(300); ESP.restart(); }
+  else if (c == "reboot") { sendJson("{\"ok\":true}"); diag::noteRestart("restart from the app"); delay(300); ESP.restart(); }
   else ok = false;
   sendJson(String("{\"ok\":") + (ok ? "true" : "false") + "}");
 }
@@ -181,7 +180,7 @@ void handleUploadDone() {
   bool ok = !Update.hasError();
   sendJson(ok ? "{\"ok\":true}" : "{\"ok\":false,\"error\":" + jsonStr(Update.errorString()) + "}");
   uploading = false;
-  if (ok) { delay(500); ESP.restart(); }
+  if (ok) { diag::noteRestart("firmware update over Wi-Fi"); delay(500); ESP.restart(); }
 }
 
 void handleUploadChunk() {
@@ -343,7 +342,9 @@ void routes() {
     logf("Home Wi-Fi: forgotten");
     sendJson(String("{\"ok\":") + (saved ? "true" : "false") + "}");
   });
-  server.on("/api/log", HTTP_GET, [] { server.send(200, "text/plain", g_logText()); });
+  server.on("/api/log", HTTP_GET, [] { server.send(200, "text/plain", diag::logText()); });
+  server.on("/api/diag", HTTP_GET, [] { sendJson(diag::json()); });
+  server.on("/api/diag/clear", HTTP_POST, [] { diag::clearHistory(); sendJson("{\"ok\":true}"); });
   server.on("/settings.txt", HTTP_GET, [] {
     server.sendHeader("Content-Disposition", "attachment; filename=settings.txt");
     server.send(200, "text/plain", settingsExportText());

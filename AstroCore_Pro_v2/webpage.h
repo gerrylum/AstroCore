@@ -190,6 +190,12 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .opt{display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;padding:8px 10px}
 .opt span{display:flex;flex-direction:column}.opt small{font:400 12px system-ui,sans-serif;color:var(--muted)}
+/* diagnostics */
+.rst{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:8px 0;border-top:1px solid var(--seam);font-size:13.5px}
+.rst:first-child{border-top:0}.rst .t{font:12px var(--mono);color:var(--muted);white-space:nowrap}
+.rst b.bad{color:var(--bad)}.rst b.warn{color:var(--warn)}.rst .x{grid-column:2;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.rst code{font:11.5px var(--mono);color:var(--ink)}
+.dlog{max-height:420px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11.5px/1.45 var(--mono);background:var(--well);padding:10px;border:1px solid var(--seam);border-radius:4px;margin:8px 0 0}
 /* check for updates */
 .upd{padding:12px;border:1px solid var(--seam);border-radius:5px;background:var(--well);margin-bottom:12px}
 .upd .hst+.note{margin-top:4px}
@@ -349,6 +355,14 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
   <a class="btn" href="/settings.txt">Download settings file</a>
   <button onclick="defaults()">Restore defaults</button>
  </div>
+</section>
+
+<section class="card" id="diagCard"><h2>Diagnostics</h2>
+ <p class="note" id="dgSum" style="margin:0 0 8px">Loading…</p>
+ <div id="dgRst"></div>
+ <div class="row" style="margin-top:10px"><button onclick="dgLoad()">Refresh</button><button onclick="dgDownload()">Download log</button><button onclick="dgCopy()">Copy log</button><button onclick="dgClear()">Clear history</button></div>
+ <details id="dgLogBox" style="margin-top:10px"><summary>Log</summary><pre class="dlog" id="dgLog"></pre></details>
+ <p class="note" style="margin:10px 0 0">The board keeps its log through restarts (but not through switching the power off), so after an unexpected restart the lines before it are still here. Times are worked out from this device's clock. To report a problem, use <b>Download log</b> and send the file.</p>
 </section>
 
 <section class="card"><h2>Firmware</h2>
@@ -618,6 +632,7 @@ async function poll(){
   else if(s.homeState==='trying')c.push(`<span class="chip">Trying ${esc(s.trySsid)}…</span>`);
   else if(s.homeState==='failed')c.push(`<span class="chip warn">Home Wi-Fi not found</span>`);
   if(s.anim)c.push(`<span class="chip ok">Animation: ${esc(s.anim)}</span>`);
+  if(DG&&DG.restarts&&DG.restarts[0]&&dgBad(DG.restarts[0].code))c.push(`<a class="chip warn" href="#diagCard" style="text-decoration:none">Unexpected restart: ${esc(DG.restarts[0].reason)}</a>`);
   animStatus(s);
   homeBox(s);
   $('chips').innerHTML=c.join('');
@@ -882,6 +897,49 @@ function edPlayhead(on){
   $('edDial').innerHTML=`<svg width="150" height="150" viewBox="-100 -100 200 200" role="img" aria-label="Dome seen from above: ${degLbl(a*m.rs)}"><circle r="92" fill="#091222" stroke="#34507F" stroke-width="2"/><circle r="62" fill="none" stroke="#253A5E"/><line x1="0" y1="-92" x2="0" y2="-100" stroke="#8A9AB5" stroke-width="2"/><g transform="rotate(${rot.toFixed(1)})"><rect x="-13" y="-84" width="26" height="22" rx="4" fill="#4C8DFF" stroke="#86B4FF"/><circle cx="0" cy="-73" r="5" fill="#06122A"/><line x1="0" y1="0" x2="0" y2="-60" stroke="#4C8DFF" stroke-width="2" stroke-dasharray="3 4"/></g><circle r="6" fill="#DCE6F5"/></svg><span class="note" style="margin:0">Dome <b style="color:var(--ink)">${degLbl(a*m.rs)}</b><br>front ▲, seen from above</span>`;
  }else $('edDial').innerHTML='';
 }
+// ---- diagnostics: restart history and the log kept through restarts ----
+let DG=null,dgAt=0;
+const dgBad=c=>[4,5,6,7,15].indexOf(c)>=0?'bad':[9,14].indexOf(c)>=0?'warn':'';
+function dur(s){s=Math.round(s);if(s<60)return s+' s';const m=Math.floor(s/60);if(m<60)return m+' min '+(s%60)+' s';const h=Math.floor(m/60);if(h<48)return h+' h '+(m%60)+' min';return Math.floor(h/24)+' days '+(h%24)+' h'}
+function clock(ms){const d=new Date(ms),p=n=>String(n).padStart(2,'0'),t=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());return new Date().toDateString()===d.toDateString()?t:(d.getMonth()+1)+'/'+d.getDate()+' '+t}
+async function dgLoad(){
+ try{DG=await (await fetch('/api/diag',{cache:'no-store'})).json();dgAt=Date.now()}catch(e){$('dgSum').textContent='Could not read the diagnostics.';return}
+ const start=dgAt-DG.uptimeMs,r=DG.restarts||[];
+ $('dgSum').innerHTML=`Running for <b>${dur(DG.uptimeMs/1000)}</b> (since ${clock(start)}). Free memory ${Math.round(DG.heap/1024)} KB, lowest ${Math.round(DG.heapMin/1024)} KB, largest block ${Math.round(DG.heapBlock/1024)} KB.`;
+ let t=start;
+ $('dgRst').innerHTML=r.length?r.map((e,i)=>{
+  const when=t!==null?clock(t):'earlier';
+  if(t!==null)t=e.ranS>=0?t-e.ranS*1000-1500:null;
+  return `<div class="rst"><span class="t">${when}</span><span><b class="${dgBad(e.code)}">${esc(e.reason)}</b>${e.why?' ('+esc(e.why)+')':''}</span>`+
+   `<span class="x">${i===0?'This start. ':''}${e.ranS>=0?'Had been running for '+dur(e.ranS)+' before it.':e.code===1?'':'How long it had been running is unknown.'}</span>`+
+   (e.crash?`<span class="x">Crash details: <code>${esc(e.crash)}</code></span>`:'')+'</div>';
+ }).join(''):'<p class="note" style="margin:0">No restarts recorded yet.</p>';
+ $('dgLog').textContent=dgText(false);
+}
+// Turns "[  123.4] text" into clock times.
+function dgLines(txt,base){return String(txt||'').split('\n').filter(l=>l).map(l=>{const m=/^\[\s*([0-9.]+)\]\s?(.*)$/.exec(l);return m?clock(base+parseFloat(m[1])*1000)+'  '+m[2]:l}).join('\n')}
+function dgText(full){
+ if(!DG)return '';
+ const start=dgAt-DG.uptimeMs,prev=start-DG.prevUptimeMs-1500,o=[];
+ if(full){o.push('AstroCore Pro v2 firmware '+(S.fw||'')+', saved '+new Date(dgAt).toString());o.push('Restarts (newest first): '+JSON.stringify(DG.restarts,null,1));o.push('')}
+ if(DG.prevLog){o.push('---- Before the last restart ----');o.push(dgLines(DG.prevLog,prev));o.push('')}
+ o.push('---- Since this start ----');o.push(dgLines(DG.log,start));
+ return o.join('\n');
+}
+function dgDownload(){
+ if(!DG)return;const d=new Date(dgAt),p=n=>String(n).padStart(2,'0');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dgText(true)],{type:'text/plain'}));
+ a.download='astrocore-log-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.txt';
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+function dgCopy(){
+ if(!DG)return;const t=dgText(true);
+ const done=()=>toast('Log copied'),fallback=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();ok?done():toast('Copy isn\'t available here. Use Download log.')};
+ if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fallback);else fallback();
+}
+async function dgClear(){if(!confirmBox('Clear the restart history? The log itself is kept.'))return;await post('/api/diag/clear');dgLoad()}
+
 function jog(v){clearTimeout(jogT);jogT=setTimeout(()=>cmd('goto',v),120)}
 function nudge(d){const r=$('deg');r.value=Math.max(+r.min,Math.min(+r.max,Math.round(S.target!=null?S.target:+r.value)+d));$('degOut').textContent=r.value+'°';cmd('goto',r.value)}
 async function setHere(key){const v=Math.round(S.target!=null?S.target:$('deg').value);const r=await post('/api/set',{[key]:v});if(r.ok){toast('Saved '+v+'°');loadSettings()}else toast(r.error)}
@@ -1070,5 +1128,5 @@ function upload(){
  x.onerror=()=>toast('Upload interrupted');
  x.open('POST','/update');x.send(fd);
 }
-loadSettings();loadFavs();sdLoad();poll();setInterval(poll,800);updLoad();
+loadSettings();loadFavs();sdLoad();poll();setInterval(poll,800);updLoad();dgLoad();
 </script></body></html>)HTML";

@@ -361,7 +361,7 @@ static void resetCh3InputState() {
   pressedStateCh3 = false; lastCh3EdgeMs = millis();
 }
 
-static void setPersonality(bool on, bool withSound) {
+static void setPersonality(bool on, bool withSound, const char *why = "") {
   if (on == personalityMode) return;
   if (animP) animEnd("personality mode changed");
   motionStarted = false;               // any change hands control back to the user; the sensor code re-marks its own
@@ -382,7 +382,7 @@ static void setPersonality(bool on, bool withSound) {
     personalityGuardUntilMs = 0;
   }
   lastRandomizedTargetDeg = currentDeg;
-  logf("Personality mode %s", on ? "ON" : "OFF");
+  logf("Personality mode %s (%s)", on ? "ON" : "OFF", why);
 }
 
 // Continuous servo: random spins (direction, speed, length) separated by the
@@ -556,7 +556,7 @@ static void updateBattery(unsigned long now) {
       if (now - lowBattBelowSinceMs >= LOW_BATT_CONFIRM_MS) {
         lowBattery = true;
         logf("Low battery: %.2f V", vinFiltered);
-        if (personalityMode) setPersonality(false, false);
+        if (personalityMode) setPersonality(false, false, "low battery");
         audio::playLowBatteryTone();
         lastLowBattToneMs = now;
       }
@@ -595,7 +595,7 @@ static void updateBootButton(unsigned long now) {
 // continuous servo does one random spin using the personality spin settings.
 // ============================================================================
 static void randomMove(bool fromAnim = false) {
-  if (personalityMode && !fromAnim) setPersonality(false, false);
+  if (personalityMode && !fromAnim) setPersonality(false, false, "Random move from the app");
   webHoldDir = 0;
   if (servoContinuous()) {
     int dir = (esp_random() % 100) < CR_PERS_REVERSE_PCT ? -crLastDir : crLastDir;
@@ -699,7 +699,7 @@ static void animEnd(const char *why) {
 static void animBegin(anim::Program *p, bool fromPers) {
   if (fromPers && (!personalityMode || animP || lowBattery)) { delete p; return; }   // too late, or one is already playing
   if (animP) animEnd("replaced");
-  if (!fromPers && personalityMode) setPersonality(false, false);
+  if (!fromPers && personalityMode) setPersonality(false, false, "an animation started");
   animP = p;
   animFromPers = fromPers;
   animIx = -1;
@@ -750,7 +750,7 @@ static int motionPin() {
 }
 
 static void endMotionPersonality() {
-  setPersonality(false, false);
+  setPersonality(false, false, "motion sensor: no motion");
   if (!servoContinuous()) { centerCommandActive = true; commandTargetDeg = centerDeg(); }
   logf("Motion sensor: no motion for %d s, back to idle", (int)S.motionHoldS);
 }
@@ -790,7 +790,7 @@ static void updateMotion(unsigned long now) {
 
   if (!motionMode || now < MOTION_WARMUP_MS) return;
   if (motionActive && !motionNeedsClear && !personalityMode && !lowBattery) {
-    setPersonality(true, true);
+    setPersonality(true, true, "motion sensor: motion");
     motionStarted = true;
     motionUntilMs = now + (unsigned long)S.motionHoldS * 1000UL;
   }
@@ -806,7 +806,7 @@ static void updateMotion(unsigned long now) {
 // dome was doing and start the new type from a safe state.
 static void applyServoType() {
   if (animP) animEnd("servo type changed");
-  if (personalityMode) setPersonality(false, false);
+  if (personalityMode) setPersonality(false, false, "servo type changed");
   centerCommandActive = false;
   crTarget = crSpeed = 0.0f; crTestActive = false; crPersSpinning = false; crStoppedSinceMs = 0;
   if (!servoContinuous()) {
@@ -844,20 +844,20 @@ static void runCommand(const Cmd &c) {
     case CMD_VOLUME_STEP: stepVolume(c.a); break;                       // +1 up, -1 down
     case CMD_SET_VOLUME_LEVEL: setVolumeLevel(c.a, true); break;
     case CMD_MUTE: setMuted(c.a == 2 ? !volumeMuted : c.a != 0); break;  // 0 unmute, 1 mute, 2 toggle
-    case CMD_TOGGLE_PERSONALITY: setPersonality(!personalityMode, true); break;
-    case CMD_SET_PERSONALITY: setPersonality(c.a != 0, true); break;
+    case CMD_TOGGLE_PERSONALITY: setPersonality(!personalityMode, true, "app or USB toggle"); break;
+    case CMD_SET_PERSONALITY: setPersonality(c.a != 0, true, "app button"); break;
     case CMD_CENTER: if (animP) animEnd("stopped"); if (!personalityMode && !servoContinuous()) { centerCommandActive = true; commandTargetDeg = centerDeg(); } break;
     case CMD_GOTO_DEG:
       if (servoContinuous()) break;
       if (animP) animEnd("stopped");
-      if (personalityMode) setPersonality(false, false);
+      if (personalityMode) setPersonality(false, false, "dome command from the app");
       centerCommandActive = true;
       commandTargetDeg = clampTravel(c.a);
       break;
     case CMD_SPIN:                               // a = speed % (-100..100), b = ms; a = 0 and b = 0 stops
       if (!servoContinuous()) break;
       if (animP) animEnd("stopped");
-      if (personalityMode) setPersonality(false, false);
+      if (personalityMode) setPersonality(false, false, "spin command from the app");
       if (c.a == 0 && c.b <= 0) { crTestActive = false; crTarget = 0.0f; break; }
       crTestActive = true;
       crTestSpeed = clampInt(c.a, -100, 100) / 100.0f;
@@ -867,7 +867,7 @@ static void runCommand(const Cmd &c) {
     case CMD_DOME_HOLD:                          // a = -1 left, +1 right, 0 release; resent while held
       if (c.a == 0) { webHoldDir = 0; break; }
       if (animP) animEnd("stopped");
-      if (personalityMode) setPersonality(false, false);
+      if (personalityMode) setPersonality(false, false, "dome hold from the app");
       centerCommandActive = false; crTestActive = false;
       webHoldDir = c.a < 0 ? -1 : 1;
       webHoldUntilMs = millis() + WEB_HOLD_TIMEOUT_MS;
@@ -879,7 +879,7 @@ static void runCommand(const Cmd &c) {
       lastWrittenUs = -1;
       applyVolume();
       break;
-    case CMD_REBOOT: delay(200); ESP.restart(); break;
+    case CMD_REBOOT: diag::noteRestart("restart command"); delay(200); ESP.restart(); break;
     case CMD_ANIM_PLAY: { anim::Program *p = animPending.exchange(nullptr); if (p) animBegin(p, c.b == 1); break; }
     case CMD_ANIM_STOP: animEnd("stopped"); break;
   }
@@ -995,7 +995,7 @@ void controlBegin() {
   scheduleNextPersonalitySound(millis());
 
   if (storage::soundsOk() && S.startupSoundFile[0]) audio::playFile(S.startupSoundFile);
-  if (S.startInPersonality) setPersonality(true, false);
+  if (S.startInPersonality) setPersonality(true, false, "start-up setting");
   applyMotionInput();
   motionMode = S.motionModeAtStart != 0;
   lastServoUpdateMs = millis();
@@ -1004,6 +1004,7 @@ void controlBegin() {
 
 void controlLoop() {
   unsigned long now = millis();
+  diag::tick(now);
 
   Cmd c;
   while (cmdQ && xQueueReceive(cmdQ, &c, 0) == pdTRUE) runCommand(c);
@@ -1062,7 +1063,7 @@ void controlLoop() {
     wasPressedLogicalCh3 = ch3Pressed;
     if (!ch3Pressed && clickCountCh3 > 0 && (now - lastClickCh3Ms) > CLICK_WINDOW_CH3_MS) {
       if (clickCountCh3 >= 3) toggleWifi();
-      else if (clickCountCh3 == 2) setPersonality(!personalityMode, true);
+      else if (clickCountCh3 == 2) setPersonality(!personalityMode, true, "CH3 double-click");
       else if (!personalityMode) playManualRandom();
       clickCountCh3 = 0;
     }

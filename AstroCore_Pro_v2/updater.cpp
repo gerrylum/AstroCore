@@ -183,6 +183,7 @@ void doInstall() {
     pct = 100;
     state = S_DONE;
     logf("Update: installed, restarting");
+    diag::noteRestart("update installed from GitHub");
     delay(2500);                               // let the page see "restarting"
     ESP.restart();
   }

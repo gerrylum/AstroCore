@@ -5,11 +5,7 @@
 volatile bool g_sdOk = false;
 extern String g_loaderMessage;
 
-// ---- small log: USB serial + last lines kept for the web page ----
-static char logRing[3072];
-static size_t logLen = 0;
-static portMUX_TYPE logMux = portMUX_INITIALIZER_UNLOCKED;
-
+// ---- log: USB serial + the diagnostics log (kept through restarts, see diag.cpp) ----
 void logf(const char *fmt, ...) {
   char line[200];
   va_list ap;
@@ -20,27 +16,12 @@ void logf(const char *fmt, ...) {
   n = min(n, (int)sizeof(line) - 2);
   char stamped[224];
   int m = snprintf(stamped, sizeof(stamped), "[%7.1f] %s\n", millis() / 1000.0f, line);
-  Serial.print(stamped);
-  portENTER_CRITICAL(&logMux);
-  if (logLen + m >= sizeof(logRing)) {           // drop the oldest half
-    size_t keep = logLen / 2;
-    memmove(logRing, logRing + (logLen - keep), keep);
-    logLen = keep;
-  }
-  memcpy(logRing + logLen, stamped, m);
-  logLen += m;
-  portEXIT_CRITICAL(&logMux);
-}
-
-String g_logText() {
-  portENTER_CRITICAL(&logMux);
-  String s;
-  s.concat(logRing, logLen);
-  portEXIT_CRITICAL(&logMux);
-  return s;
+  if (Serial) Serial.print(stamped);
+  diag::addLog(stamped, min(m, (int)sizeof(stamped) - 1));
 }
 
 void acSetup() {
+  diag::begin();                                 // before any logging: keeps the log from before this start
   Serial.begin(115200);
   delay(300);                                    // let USB serial connect (does not wait if no computer)
   logf("AstroCore Pro v2 firmware %s", AC_FW_VERSION);

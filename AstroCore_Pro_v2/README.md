@@ -174,6 +174,7 @@ The page shows:
 - **Dome calibration** (180°/270° servos): drag the slider to move the dome, then save that spot as the left endpoint, center or right endpoint.
 - **Dome test** (continuous servos): spin left/right for 2 seconds at a chosen speed, stop, and hold the stop pulse for trimming.
 - **Settings:** every v1.8 user setting, plus the new ones. Changes apply and are saved as soon as you make them (there's no Save button). Wi-Fi name and password changes apply after a restart.
+- **Diagnostics:** why the board last restarted, and its log (see below).
 - **Firmware:** upload a new `.bin`.
 
 **Favorite sounds.** Press **Edit** on the Favorite sounds card, then **+ Add favorite**. Pick a file from the list (type to search, ▶ to preview), and give it a name; the name is filled in from the file name if you leave it blank. Use ↑ ↓ to reorder and ✕ to remove, then **Save favorites**.
@@ -234,6 +235,13 @@ More about home Wi-Fi:
 - Anyone on your home network can open the page, the same as anyone who joins the droid's own network.
 - A phone connected to the droid's own network may drop off for a few seconds when the board joins your home Wi-Fi, and then reconnect by itself. That's normal: both networks have to use the same channel. The card shows the result when it's back.
 - The password is kept on the board. It's never shown on the page or put in the settings file. A settings file can still set `homeSsid` and `homePass`; those are saved without the connection test.
+
+**Diagnostics.** If R2 plays the startup sound out of the blue, or personality mode turns itself off, the board has probably restarted. This card shows:
+- **How long it has been running**, and its free memory: now, at its lowest, and the largest free block. Free memory that keeps falling over hours points to a memory leak.
+- **The last 10 restarts**, each with its time, its reason and how long the board had been running before it. The reasons are: *Power switched on*, *Reset button*, *Restarted by the firmware* (with why: an update, the restart button, …), *Power dip (brownout)* (check the battery and wiring, and whether the dome servo stalls), *Crash*, and *Froze (watchdog)* (both firmware faults). A crash also shows crash details: send those with the log so the fault can be found. The status bar warns after an unexpected restart.
+- **The log**, from before the last restart and since. It survives a restart, but not switching the power off. Every personality mode change is logged with its cause (CH3 double-click, motion sensor, low battery, the app, …), and memory health every 10 minutes.
+
+**Download log** saves both, with the restart history, as a text file to send. **Clear history** empties the restart list.
 
 Wi-Fi turns itself off after 10 minutes with nobody connected. That's adjustable, and keeps 2.4 GHz traffic away from your receiver.
 
@@ -306,6 +314,7 @@ The ESP32 keeps the previous firmware in a second slot, so an interrupted update
 | `audio.cpp` | MP3 playback, tones, volume, amplifier control |
 | `settings.cpp` | Settings list, flash storage, SD file import |
 | `anim.cpp` | Animations: file format, checking and loading (played by `control.cpp`) |
+| `diag.cpp` | Diagnostics: restart history, the log kept through restarts, crash details |
 | `favorites.cpp` | Favorite sounds list (`/favorites.txt`) and the SD file list for the page |
 | `sdfiles.cpp` | SD card file manager: list, upload files or a folder, rename, delete, new folder |
 | `storage.cpp` | Mounts the SD card (4-bit, with a 1-bit fallback) |

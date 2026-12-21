@@ -170,7 +170,7 @@ If you turn personality mode on yourself, the sensor won't end it. If you turn i
 - **Opened foldables and small tablets** (about 640–820 px): the same menu as a narrow strip of icons with short labels.
 - **Phones**, and phones turned sideways, keep the single page as before.
 
-The **Remote** screen shows Status, Remote, Animations and Favorite sounds together, so playing things is one tap away. **Settings** lists the setting groups on the left and shows one group's settings on the right. The browser's Back button goes back to the previous screen, and each screen has its own address (for example `http://192.168.4.1/#sounds`), which you can bookmark.
+The **Remote** screen shows Status, Remote, Animations and Favorite sounds together, so playing things is one tap away. **Settings** lists the setting groups on the left and shows one group's settings on the right. **Diagnostics** is always open there (on a phone it folds, as before). The browser's Back button goes back to the previous screen, and each screen has its own address (for example `http://192.168.4.1/#sounds`), which you can bookmark.
 
 At the bottom of the menu, **Stop everything** stops at once: any sound, any animation, personality mode, motion sensor mode, and the dome (it stays where it is).
 

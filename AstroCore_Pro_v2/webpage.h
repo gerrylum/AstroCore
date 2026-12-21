@@ -232,6 +232,8 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  #settings.md details:not(.cur){display:none}
  #settings.md details{border:0}
  #settings.md summary{display:none}
+ body.lay .fold>summary{pointer-events:none;cursor:default}
+ body.lay .fold>summary h2::before{display:none}
 }
 @media (min-width:820px) and (min-height:500px){
  body.lay{padding-left:236px}
@@ -971,7 +973,7 @@ let DG=null,dgAt=0;
 const dgBad=c=>[4,5,6,7,15].indexOf(c)>=0?'bad':[9,14].indexOf(c)>=0?'warn':'';
 function dur(s){s=Math.round(s);if(s<60)return s+' s';const m=Math.floor(s/60);if(m<60)return m+' min '+(s%60)+' s';const h=Math.floor(m/60);if(h<48)return h+' h '+(m%60)+' min';return Math.floor(h/24)+' days '+(h%24)+' h'}
 function clock(ms){const d=new Date(ms),p=n=>String(n).padStart(2,'0'),t=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());return new Date().toDateString()===d.toDateString()?t:(d.getMonth()+1)+'/'+d.getDate()+' '+t}
-function dgFold(open){try{localStorage.setItem('dgOpen',open?'1':'')}catch(e){}}
+function dgFold(open){if(document.body.classList.contains('lay'))return;try{localStorage.setItem('dgOpen',open?'1':'')}catch(e){}}   // only the phone layout folds it
 try{if(localStorage.getItem('dgOpen'))$('dgDet').open=true}catch(e){}
 async function dgLoad(){
  try{DG=await (await fetch('/api/diag',{cache:'no-store'})).json();dgAt=Date.now()}catch(e){$('dgSum').textContent='Could not read the diagnostics.';return}
@@ -1234,6 +1236,9 @@ function lay(){
  if(on&&sideMQ.matches){if(h.parentNode!==b)b.appendChild(h)}
  else if(h.parentNode===b)document.body.insertBefore(h,$('side'));
  $('settings').classList.toggle('md',on);
+ // Diagnostics has its own screen on tablets, so it's always open there; phones keep their folded/open choice
+ const dd=$('dgDet'),ds=dd.querySelector('summary');
+ if(on){dd.open=true;ds.tabIndex=-1}else{ds.removeAttribute('tabindex');try{dd.open=!!localStorage.getItem('dgOpen')}catch(e){}}
  showSec(sec);sgList();
 }
 // Settings on a wide screen: the groups listed on the left, one group's fields on the right

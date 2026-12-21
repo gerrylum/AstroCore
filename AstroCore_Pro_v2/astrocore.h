@@ -142,7 +142,7 @@ const char *lastError();
 enum CmdType : uint8_t {
   CMD_PLAY_TRACK, CMD_PLAY_RANDOM, CMD_STOP_SOUND, CMD_VOLUME_STEP, CMD_SET_VOLUME_LEVEL, CMD_MUTE, CMD_TOGGLE_PERSONALITY,
   CMD_SET_PERSONALITY, CMD_CENTER, CMD_GOTO_DEG, CMD_SPIN, CMD_RANDOM_MOVE, CMD_DOME_HOLD, CMD_SET_MOTION_MODE, CMD_REAPPLY_OUTPUTS, CMD_REBOOT,
-  CMD_ANIM_PLAY, CMD_ANIM_STOP          // play: sent by controlPlayAnim(), not directly
+  CMD_ANIM_PLAY, CMD_ANIM_STOP, CMD_STOP_ALL          // play: sent by controlPlayAnim(), not directly
 };
 void controlBegin();
 void controlLoop();

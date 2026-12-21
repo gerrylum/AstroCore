@@ -206,10 +206,70 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 .updnotes{white-space:pre-line;overflow-wrap:anywhere;max-height:220px;overflow:auto;margin:8px 0;padding:8px 10px;border-left:2px solid var(--seam-hi);font-size:13px;color:var(--muted)}
 .upd progress{width:100%;margin-top:8px}
 @media (prefers-reduced-motion:reduce){.spin{animation:none;border-top-color:var(--seam-hi);background:var(--accent)}}
+
+/* Tablets and opened foldables: menu on the left, one section at a time (phones keep the single page) */
+#side,.sgl{display:none}
+@media (min-width:640px) and (min-height:500px){
+ body.lay{padding-left:88px}
+ body.lay #side{display:flex;flex-direction:column;gap:3px;position:fixed;left:0;top:0;bottom:0;width:88px;z-index:10;overflow-y:auto;background:var(--panel-lo);border-right:1px solid var(--seam);padding:12px 8px}
+ .ni{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px;min-height:56px;border-radius:7px;color:#B8C6DD;text-decoration:none;font:600 10.5px/1.2 var(--mono);text-align:center}
+ .ni svg{width:22px;height:22px;flex:none}
+ .ni:hover{color:#fff;background:rgba(76,141,255,.08)}
+ .ni.on{background:#1C3566;color:#fff}
+ .ni:focus-visible,#stopAll:focus-visible,.sgb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+ .ni .lg,.ni .n,.sbs,#stopAll .lg{display:none}
+ #stopAll{display:flex;align-items:center;justify-content:center;margin:auto auto 2px;flex:none;width:58px;height:58px;min-height:0;padding:0;border-radius:50%;border-color:#6A2A36;color:#FFB3BA;background:linear-gradient(180deg,#3A1620,#2A1018)}
+ #stopAll:hover{border-color:#A04050}
+ body.lay main>[data-sec]:not(.son){display:none!important}
+ body.lay main{max-width:1200px;margin:0;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));align-items:start;padding:0 20px 40px}
+ body.lay header{max-width:none;margin:0;padding:18px 20px 12px}
+ body.lay .wide1{grid-column:1/-1}
+ body.lay .sgw{display:grid;grid-template-columns:minmax(150px,210px) minmax(0,1fr);gap:18px;align-items:start}
+ body.lay .sgl{display:flex;flex-direction:column;gap:2px;position:sticky;top:12px}
+ .sgb{justify-content:flex-start;text-align:left;width:100%;background:none;border-color:transparent;box-shadow:none;color:#B8C6DD;font-weight:600}
+ .sgb:hover{background:rgba(76,141,255,.08);color:#fff}
+ .sgb.on{background:#172744;color:#fff;border-color:transparent;box-shadow:inset 3px 0 0 var(--accent)}
+ #settings.md details:not(.cur){display:none}
+ #settings.md details{border:0}
+ #settings.md summary{display:none}
+}
+@media (min-width:820px) and (min-height:500px){
+ body.lay{padding-left:236px}
+ body.lay #side{width:236px;padding:16px 12px;gap:2px}
+ #side header{padding:0 4px 12px;margin:0;flex-direction:column;align-items:flex-start;gap:10px}
+ #side .title{flex-direction:column;gap:2px}
+ #side h1{font-size:16px}
+ #side .logic{margin-left:0}
+ .sbs{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0 2px 12px;padding:9px 11px;background:var(--well);border:1px solid var(--seam);border-radius:5px;font:12.5px var(--mono);color:var(--muted)}
+ .sbs b{text-align:right;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .sbs b.ok{color:var(--ok)}
+ .ni{flex-direction:row;gap:11px;font-size:13.5px;padding:10px 12px;min-height:44px;text-align:left}
+ .ni.on{box-shadow:inset 3px 0 0 var(--accent)}
+ .ni .sh{display:none}
+ .ni .lg{display:inline}
+ .ni .n{display:inline;margin-left:auto;color:var(--muted);font-weight:500;font-size:12px}
+ .ni.on .n{color:#A9C6FF}
+ body.lay main{padding-top:20px}
+ #stopAll{width:100%;height:auto;min-height:46px;border-radius:6px;margin-top:auto;gap:8px}
+ #stopAll .lg{display:inline}
+}
 </style></head><body>
 <header><div class="title"><h1>AstroCore Pro v2</h1><span class="ver" id="ver"></span></div><div class="logic" id="logic" title="Logic display: twinkles in personality mode" aria-hidden="true"></div></header>
+<nav id="side" aria-label="Sections">
+ <div id="sbBrand"></div>
+ <div class="sbs" aria-label="Droid status"><span>Battery</span><b id="sbBat">–</b><span>Mode</span><b id="sbMode">–</b><span>Volume</span><b id="sbVol">–</b><span>Home Wi-Fi</span><b id="sbWifi">–</b></div>
+ <a class="ni" href="#remote" data-s="remote" title="Remote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="12" rx="4"/><path d="M7 11v4M5 13h4M15 12h.01M18 14h.01"/></svg><span class="lg">Remote</span><span class="sh">Remote</span></a>
+ <a class="ni" href="#anim" data-s="anim" title="Animations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg><span class="lg">Animations</span><span class="sh">Animate</span><span class="n" id="nA"></span></a>
+ <a class="ni" href="#fav" data-s="fav" title="Favorites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg><span class="lg">Favorites</span><span class="sh">Favorites</span><span class="n" id="nF"></span></a>
+ <a class="ni" href="#sounds" data-s="sounds" title="Sound files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="lg">Sound files</span><span class="sh">Sounds</span><span class="n" id="nS"></span></a>
+ <a class="ni" href="#wifi" data-s="wifi" title="Home Wi-Fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg><span class="lg">Home Wi-Fi</span><span class="sh">Wi-Fi</span></a>
+ <a class="ni" href="#settings" data-s="settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="lg">Settings</span><span class="sh">Settings</span></a>
+ <a class="ni" href="#diag" data-s="diag" title="Diagnostics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lg">Diagnostics</span><span class="sh">Diagnose</span></a>
+ <a class="ni" href="#fw" data-s="fw" title="Firmware"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span class="lg">Firmware</span><span class="sh">Firmware</span></a>
+ <button id="stopAll" onclick="stopAll()" aria-label="Stop everything" title="Stop sound, animations and the dome, and turn off personality and motion sensor modes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg><span class="lg">Stop everything</span></button>
+</nav>
 <main>
-<section class="card"><h2>Status</h2>
+<section class="card" data-sec="remote"><h2>Status</h2>
  <div class="stats">
   <div class="stat"><div class="k">Battery</div><div class="v" id="vin">–</div></div>
   <div class="stat"><div class="k">Mode</div><div class="v" id="mode">–</div></div>
@@ -224,7 +284,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  </div>
 </section>
 
-<section class="card"><h2>Remote</h2>
+<section class="card" data-sec="remote"><h2>Remote</h2>
  <div class="dpad">
   <button class="hold" data-d="-1" aria-label="Turn dome left, hold to keep turning">◀</button>
   <button onclick="cmd('center')" class="pos">Center</button>
@@ -247,7 +307,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  </div>
 </section>
 
-<section class="card" id="animCard">
+<section class="card" id="animCard" data-sec="remote anim">
  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Animations</h2><button id="animEditBtn" onclick="animEditToggle()">Edit</button></div>
  <div id="animTiles" class="atiles" style="margin-top:12px"></div>
  <div class="row" style="margin-top:10px"><button class="pri" style="flex:1" onclick="edOpen(-1)">+ New animation</button></div>
@@ -281,7 +341,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  <div id="sheetBody"></div>
 </div>
 
-<section class="card" id="favCard">
+<section class="card" id="favCard" data-sec="remote fav">
  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Favorite sounds</h2><button id="favEditBtn" onclick="favEdit()">Edit</button></div>
  <div id="favView" style="margin-top:10px"></div>
  <div id="favEditor" hidden style="margin-top:6px">
@@ -290,7 +350,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
   <div class="row" style="margin-top:10px"><button onclick="favAdd()">+ Add favorite</button><span style="flex:1"></span><button onclick="favCancel()">Cancel</button><button class="pri" onclick="favSave()">Save favorites</button></div>
  </div>
 </section>
-<section class="card" id="sdCard">
+<section class="card" id="sdCard" data-sec="sounds">
  <div class="row"><h2 style="margin:0">Sound files</h2><button onclick="sdLoad()">Refresh</button></div>
  <p class="note" id="sdSpace" style="margin:8px 0 0">Loading…</p>
  <div id="sdTools">
@@ -316,7 +376,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  <div id="plist"></div>
 </div>
 
-<section class="card pos"><h2>Dome calibration</h2>
+<section class="card pos" data-sec="settings"><h2>Dome calibration</h2>
  <p class="note" style="margin:0 0 8px">Drag to move the dome (this turns personality mode off). When it points where you want, save that spot as an endpoint or the center.</p>
  <div class="row"><input type="range" id="deg" min="0" max="360" value="135" oninput="degOut.textContent=this.value+'°';jog(this.value)" style="flex:1;min-width:200px"><b id="degOut" style="width:52px;text-align:right">135°</b></div>
  <div class="row" style="margin-top:10px">
@@ -329,7 +389,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  </div>
 </section>
 
-<section class="card cr" hidden><h2>Dome test (continuous rotation)</h2>
+<section class="card cr" data-sec="settings" hidden><h2>Dome test (continuous rotation)</h2>
  <p class="note" style="margin:0 0 8px">Each spin runs for 2 seconds at the speed below (this turns personality mode off). Use <b>Hold stop pulse</b> to set the stop pulse: adjust it in Settings until the dome doesn't creep.</p>
  <div class="row"><span class="note">Speed</span><input type="range" id="spd" min="5" max="100" value="40" oninput="spdOut.textContent=this.value+'%'" style="flex:1;min-width:160px"><b id="spdOut" style="width:52px;text-align:right">40%</b></div>
  <div class="row" style="margin-top:10px">
@@ -338,7 +398,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  </div>
 </section>
 
-<section class="card" id="homeCard"><h2>Home Wi-Fi</h2>
+<section class="card" id="homeCard" data-sec="wifi"><h2>Home Wi-Fi</h2>
  <div id="homeNow">–</div>
  <div id="homeRes" class="hres" hidden></div>
  <div class="row" style="margin-top:12px"><button class="pri" id="scanBtn" onclick="wifiScan()">Find networks</button><button onclick="joinOpen('',true,true)">Hidden network…</button></div>
@@ -352,16 +412,16 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  <p class="note" style="margin:12px 0 0">Join your home network as well, so this page opens from any phone or computer on it. Only 2.4 GHz networks show up, because the board can't use 5 GHz. A new network is saved only once the board connects to it. While it joins, your phone may drop off the droid's network for a few seconds and then reconnect by itself.</p>
 </section>
 
-<section class="card"><h2>Settings</h2>
+<section class="card wide1" data-sec="settings"><h2>Settings</h2>
  <p class="note" style="margin:0 0 6px">Changes take effect and are saved as soon as you make them. Wi-Fi name and password changes apply after a restart.</p>
- <div id="settings">Loading…</div>
+ <div class="sgw"><div class="sgl" id="sgl" aria-label="Setting groups"></div><div id="settings">Loading…</div></div>
  <div class="row" style="margin-top:12px">
   <a class="btn" href="/settings.txt">Download settings file</a>
   <button onclick="defaults()">Restore defaults</button>
  </div>
 </section>
 
-<section class="card" id="diagCard"><details class="fold" id="dgDet" ontoggle="dgFold(this.open)">
+<section class="card" id="diagCard" data-sec="diag"><details class="fold" id="dgDet" ontoggle="dgFold(this.open)">
  <summary><h2>Diagnostics</h2><p class="note mini" id="dgMini">Loading…</p></summary>
  <div class="fb">
  <p class="note" id="dgSum" style="margin:0 0 8px">Loading…</p>
@@ -372,7 +432,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  </div>
 </details></section>
 
-<section class="card"><h2>Firmware</h2>
+<section class="card" data-sec="fw"><h2>Firmware</h2>
  <div class="upd" id="upd">
   <div id="updNow"><div class="hst"><span>This droid runs firmware <b id="updCur">–</b></span></div></div>
   <div class="row" style="margin-top:10px"><button class="pri" id="updBtn" onclick="updCheck()">Check for updates</button></div>
@@ -444,7 +504,7 @@ function folderTarget(rel){
 async function sdLoad(){
  try{sd=await (await fetch('/api/sd')).json()}catch(e){$('sdSpace').textContent='Could not read the SD card.';return}
  if(!sd.ok){$('sdSpace').textContent='Insert an SD card to manage sound files.';$('sdTools').hidden=true;$('sdList').innerHTML='';return}
- $('sdTools').hidden=false;
+ $('sdTools').hidden=false;navN('nS',sd.files.length);
  const sel=$('upDir'),cur=sel.value||'/';
  sel.innerHTML=sd.dirs.map(d=>`<option value="${esc(d)}">${esc(dirLabel(d))}</option>`).join('');sel.value=sd.dirs.includes(cur)?cur:'/';
  $('sdSpace').textContent=`${sd.files.length} MP3 file${sd.files.length===1?'':'s'}${sd.truncated?' (showing the first 1500)':''}. ${fmtB(sd.total-sd.used)} free of ${fmtB(sd.total)}.`;
@@ -541,7 +601,7 @@ async function sdUpload(items,openDir){
 let favs=[],favDraft=null,files=null,pickRow=-1,pickCb=null,favSd;
 const base=p=>p.slice(p.lastIndexOf('/')+1);
 const folder=p=>p.slice(0,p.lastIndexOf('/'))||'/';
-async function loadFavs(){try{favs=await (await fetch('/api/favorites')).json()}catch(e){favs=[]}renderFavs();if(sd)sdRender()}
+async function loadFavs(){try{favs=await (await fetch('/api/favorites')).json()}catch(e){favs=[]}renderFavs();navN('nF',favs.length);if(sd)sdRender()}
 function renderFavs(){
  const v=$('favView');
  if(favSd===false){v.innerHTML='<p class="note" style="margin:0">Insert an SD card to use favorites.</p>';$('favEditBtn').disabled=true;return}
@@ -613,6 +673,7 @@ async function poll(){
   $('mode').textContent=s.personality?(s.motionLeft>=0?'Motion':'Personality'):(s.motionInput&&s.motionMode?'Watching':'Manual');
   $('dome').textContent=s.servoType===2?(s.spin===0?'Stopped':(s.spin>0?'Right ':'Left ')+Math.abs(s.spin)+'%'):s.dome.toFixed(0)+'°';
   $('vol').textContent=s.muted?'Muted':s.volLevel+' / 10';
+  sideStat(s);
   $('volTxt').textContent=s.muted?'Muted ('+s.volLevel+')':s.volLevel+' / 10';
   $('vbar').innerHTML=Array.from({length:10},(_,i)=>`<i class="${i<s.volLevel?'on':''}"></i>`).join('');
   $('volBox').classList.toggle('muted',s.muted);
@@ -726,6 +787,7 @@ function animBlocks(bs){let n=0;bs.forEach(b=>{n+=1+(b.body?animBlocks(b.body):0
 // ---- card ----
 async function animsLoad(){
  try{const r=await (await fetch('/api/anims')).json();anims=r.map(x=>{const a=animParse(x.t);a.f=x.f;return a})}catch(e){anims=null}
+ navN('nA',anims&&anims.length)
  animPlayKey='';animsRender();
 }
 function animEditToggle(){animEdit=!animEdit;$('animEditBtn').classList.toggle('on',animEdit);$('animEditBtn').textContent=animEdit?'Done':'Edit';animPlayKey='';animsRender()}
@@ -959,6 +1021,7 @@ function applyServoType(){
  const t=+(schema.find(d=>d.key==='servoType')||{value:1}).value,bit=1<<t,cr=t===2;
  schema.forEach(d=>{const f=$('f_'+d.key);if(f)f.hidden=!(((d.vis==null)?7:d.vis)&bit)});
  document.querySelectorAll('#settings details').forEach(g=>g.hidden=![...g.querySelectorAll('.field')].some(f=>!f.hidden));
+ sgList();
  document.querySelectorAll('.pos').forEach(e=>e.hidden=cr);
  document.querySelectorAll('.cr').forEach(e=>e.hidden=!cr);
  const r=$('deg'),max=t===0?180:t===3?360:270;r.max=max;if(+r.value>max){r.value=max;$('degOut').textContent=max+'°'}
@@ -984,6 +1047,7 @@ async function loadSettings(){
  $('settings').innerHTML=Object.entries(groups).map(([g,ds])=>`<details data-g="${g}" ${open.includes(g)?'open':''}><summary>${g}</summary>${ds.map(field).join('')}</details>`).join('');
  schema.forEach(d=>{const e=$('s_'+d.key);if(e)e.addEventListener('change',()=>apply(d,e))});
  applyServoType();
+ sgList();
  if(sd)sdRender();                 // usage tags depend on the cue-sound settings
 }
 
@@ -1140,4 +1204,54 @@ function upload(){
  x.open('POST','/update');x.send(fd);
 }
 loadSettings();loadFavs();sdLoad();poll();setInterval(poll,800);updLoad();dgLoad();
+
+// ---- tablets and opened foldables: menu on the left, one section at a time ----
+var layMQ=matchMedia('(min-width:640px) and (min-height:500px)'),sideMQ=matchMedia('(min-width:820px) and (min-height:500px)');
+var SECS=['remote','anim','fav','sounds','wifi','settings','diag','fw'],sec='remote',sgCur='';
+function navN(id,n){const e=$(id);if(e)e.textContent=n?n:''}
+function sideStat(s){
+ $('sbBat').textContent=$('vin').textContent;
+ const m=$('sbMode');m.textContent=$('mode').textContent;m.className=s.personality?'ok':'';
+ $('sbVol').textContent=s.muted?'Muted':s.volLevel;
+ $('sbWifi').textContent=s.homeState==='connected'?s.homeSsid:s.homeSsid?'Not connected':'Off';
+}
+function showSec(n){
+ if(SECS.indexOf(n)<0)n='remote';
+ sec=n;
+ document.querySelectorAll('main>[data-sec]').forEach(e=>e.classList.toggle('son',e.dataset.sec.split(' ').indexOf(n)>=0));
+ document.querySelectorAll('#side .ni').forEach(a=>{const c=a.dataset.s===n;a.classList.toggle('on',c);if(c)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+}
+// A link to "#fw" opens that section; a link to a card ("#homeCard") opens the section the card is in
+function go(h){
+ if(!layMQ.matches||!h)return;
+ if(SECS.indexOf(h)>=0){showSec(h);scrollTo(0,0);return}
+ const e=document.getElementById(h),c=e&&e.closest('main>[data-sec]');
+ if(c){const t=c.dataset.sec.split(' ');showSec(t.indexOf(sec)>=0?sec:t[t.length-1]);e.scrollIntoView({block:'start'})}
+}
+function lay(){
+ const on=layMQ.matches,h=document.querySelector('header'),b=$('sbBrand');
+ document.body.classList.toggle('lay',on);
+ if(on&&sideMQ.matches){if(h.parentNode!==b)b.appendChild(h)}
+ else if(h.parentNode===b)document.body.insertBefore(h,$('side'));
+ $('settings').classList.toggle('md',on);
+ showSec(sec);sgList();
+}
+// Settings on a wide screen: the groups listed on the left, one group's fields on the right
+function sgList(){
+ const st=$('settings'),L=$('sgl');
+ if(!st.classList.contains('md')){L.innerHTML='';return}
+ const gs=[...st.querySelectorAll('details')],vis=gs.filter(g=>!g.hidden);
+ if(!vis.some(g=>g.dataset.g===sgCur))sgCur=vis.length?vis[0].dataset.g:'';
+ gs.forEach(g=>{const c=g.dataset.g===sgCur;g.classList.toggle('cur',c);if(c)g.open=true});
+ L.innerHTML=vis.map(g=>{const c=g.dataset.g===sgCur;return `<button type="button" class="sgb${c?' on':''}" aria-pressed="${c}" data-g="${esc(g.dataset.g)}" onclick="sgPick(this.dataset.g)">${esc(g.dataset.g)}</button>`}).join('');
+}
+function sgPick(g){sgCur=g;sgList()}
+async function stopAll(){const r=await post('/api/cmd',{c:'stopall'});toast(r.ok?'Stopped everything':'Could not reach the droid');poll()}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)setTimeout(()=>go(a.getAttribute('href').slice(1)),0)});
+addEventListener('hashchange',()=>go(location.hash.slice(1)||'remote'));   // Back to the first screen (no #) is Remote
+(layMQ.addEventListener?layMQ.addEventListener('change',lay):layMQ.addListener(lay));
+(sideMQ.addEventListener?sideMQ.addEventListener('change',lay):sideMQ.addListener(lay));
+sec=SECS.indexOf(location.hash.slice(1))>=0?location.hash.slice(1):'remote';
+lay();
+if(location.hash&&SECS.indexOf(location.hash.slice(1))<0)go(location.hash.slice(1));
 </script></body></html>)HTML";

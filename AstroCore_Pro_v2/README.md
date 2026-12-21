@@ -165,6 +165,15 @@ If you turn personality mode on yourself, the sensor won't end it. If you turn i
 - If the phone warns that the network has no internet, choose to stay connected.
 - On Android, use **http://192.168.4.1**: many Android phones can't open `astrocore.local`.
 
+**On tablets and opened foldables** the page gets a menu on the left, and each item opens its own screen, so you don't scroll one long page:
+- **Tablets** (about 820 px wide and up, either way round, and computers): a full sidebar with the droid's name, the logic display, a small status panel (battery, mode, volume, home Wi-Fi), and the menu: **Remote, Animations, Favorites, Sound files, Home Wi-Fi, Settings, Diagnostics, Firmware**. Animations, favorites and sound files show how many there are.
+- **Opened foldables and small tablets** (about 640–820 px): the same menu as a narrow strip of icons with short labels.
+- **Phones**, and phones turned sideways, keep the single page as before.
+
+The **Remote** screen shows Status, Remote, Animations and Favorite sounds together, so playing things is one tap away. **Settings** lists the setting groups on the left and shows one group's settings on the right. The browser's Back button goes back to the previous screen, and each screen has its own address (for example `http://192.168.4.1/#sounds`), which you can bookmark.
+
+At the bottom of the menu, **Stop everything** stops at once: any sound, any animation, personality mode, motion sensor mode, and the dome (it stays where it is).
+
 The page has a dark "service panel" look. The small LED strip in the top corner is a logic display: it twinkles while personality mode is on and shows a dim steady pattern otherwise.
 
 The page shows:

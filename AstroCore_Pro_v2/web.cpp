@@ -152,6 +152,7 @@ void handleCmd() {
   if (c == "play") ok = controlCommand(CMD_PLAY_TRACK, n);
   else if (c == "random") ok = controlCommand(CMD_PLAY_RANDOM);
   else if (c == "stop") ok = controlCommand(CMD_STOP_SOUND);
+  else if (c == "stopall") ok = controlCommand(CMD_STOP_ALL);          // the app's Stop everything button
   else if (c == "vol") ok = controlCommand(CMD_VOLUME_STEP, n);          // n = +1 / -1
   else if (c == "vollevel") ok = controlCommand(CMD_SET_VOLUME_LEVEL, n);
   else if (c == "mute") ok = controlCommand(CMD_MUTE, n);                // 0 / 1 / 2 = toggle

@@ -882,6 +882,17 @@ static void runCommand(const Cmd &c) {
     case CMD_REBOOT: diag::noteRestart("restart command"); delay(200); ESP.restart(); break;
     case CMD_ANIM_PLAY: { anim::Program *p = animPending.exchange(nullptr); if (p) animBegin(p, c.b == 1); break; }
     case CMD_ANIM_STOP: animEnd("stopped"); break;
+    case CMD_STOP_ALL:                           // Stop everything: animation, both modes, sound, and the dome where it is
+      if (animP) animEnd("stopped");
+      setMotionMode(false);
+      setPersonality(false, false, "Stop everything in the app");
+      audio::stop();
+      webHoldDir = 0;
+      centerCommandActive = false;
+      holdHere();
+      crTarget = 0.0f; crPersSpinning = false; crTestActive = false;
+      logf("Stop everything");
+      break;
   }
 }
 

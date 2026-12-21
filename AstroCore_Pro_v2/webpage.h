@@ -1039,7 +1039,7 @@ function dgLines(txt,base){return String(txt||'').split('\n').filter(l=>l).map(l
 function dgText(full){
  if(!DG)return '';
  const start=dgAt-DG.uptimeMs,prev=start-DG.prevUptimeMs-1500,o=[];
- if(full){o.push('AstroCore Pro v2 firmware '+(S.fw||'')+', saved '+new Date(dgAt).toString());o.push('Restarts (newest first): '+JSON.stringify(DG.restarts,null,1));o.push('')}
+ if(full){o.push('AstroCore Pro v2 firmware '+(S.fw||'')+(S.fwDate?' (released '+S.fwDate+')':'')+', saved '+new Date(dgAt).toString());o.push('Restarts (newest first): '+JSON.stringify(DG.restarts,null,1));o.push('')}
  if(DG.prevLog){o.push('---- Before the last restart ----');o.push(dgLines(DG.prevLog,prev));o.push('')}
  o.push('---- Since this start ----');o.push(dgLines(DG.log,start));
  return o.join('\n');
@@ -1196,14 +1196,16 @@ async function updLoad(){try{U=await (await fetch('/api/fwupdate')).json()}catch
  if(U.state==='checking'||U.state==='installing'||U.state==='done'){if(!updTimer)updTimer=setInterval(updLoad,1000)}
  else if(updTimer){clearInterval(updTimer);updTimer=null}
  if(U.state==='done'&&updWas!=='done'){updWas='done';updAwait(U.latest)}else if(U.state!=='done')updWas=U.state}
+// "2026-12-21" -> "Dec 21, 2026" in the phone's own language (read as a calendar date, not a time, so it never shifts a day)
+function relDate(d){const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||'');if(!m)return '';try{return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}catch(e){return d}}
 function updShow(){
- const n=$('updNow'),b=$('updBtn');
- const cur=`This droid runs firmware <b>${esc(U.current||S.fw||'–')}</b>`;
+ const n=$('updNow'),b=$('updBtn'),cd=relDate(U.currentDate||S.fwDate),ld=relDate(U.latestDate);
+ const cur=`This droid runs firmware <b>${esc(U.current||S.fw||'–')}</b>`+(cd?`, released <b>${esc(cd)}</b>`:'');
  let h=`<div class="hst"><span>${cur}</span></div>`;
  const st=U.state;
  if(st==='checking')h=`<div class="hst"><span class="spin" aria-hidden="true"></span><span>Checking for updates…</span></div>`;
- else if(st==='uptodate')h=`<div class="hst ok"><span>Up to date</span></div><p class="note">${cur.replace('This droid runs','You have')}, the latest version.</p>`;
- else if(st==='available')h=`<div class="hst ok"><span>Version <b>${esc(U.latest)}</b> is available</span></div><p class="note">You have ${esc(U.current)}.${U.size?' Download '+(U.size/1048576).toFixed(1)+' MB.':''}</p>${U.notes?`<div class="updnotes">${esc(U.notes)}</div>`:''}`;
+ else if(st==='uptodate')h=`<div class="hst ok"><span>Up to date</span></div><p class="note">${cur.replace('This droid runs','You have')}. It's the latest version.</p>`;
+ else if(st==='available')h=`<div class="hst ok"><span>Version <b>${esc(U.latest)}</b> is available</span></div><p class="note">${ld?'Released '+esc(ld)+'. ':''}You have ${esc(U.current)}${cd?', released '+esc(cd):''}.${U.size?' Download '+(U.size/1048576).toFixed(1)+' MB.':''}</p>${U.notes?`<div class="updnotes">${esc(U.notes)}</div>`:''}`;
  else if(st==='installing')h=`<div class="hst"><span class="spin" aria-hidden="true"></span><span>Installing version <b>${esc(U.latest)}</b>… ${U.pct}%</span></div><progress value="${U.pct}" max="100"></progress><p class="note">Keep the droid powered on. It restarts by itself when it's done, in about a minute. The dome and remote keep working until then.</p>`;
  else if(st==='done')h=`<div class="hst ok"><span>Installed. Restarting…</span></div><p class="note">This page reconnects by itself. If your phone was on the droid's own network, rejoin it if it doesn't reconnect.</p>`;
  else if(st==='failed')h=`<div class="hst warn"><span>${updAct==='install'?'Update failed':'Couldn\'t check for updates'}</span></div><p class="note">${esc(U.error)}</p>`;

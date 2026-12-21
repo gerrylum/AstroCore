@@ -30,7 +30,7 @@ volatile int pct = 0;
 volatile bool running = false;
 unsigned long checkedAtMs = 0;
 SemaphoreHandle_t mtx;                       // guards the strings below
-String latest, notes, url, err;
+String latest, latestDate, notes, url, err;
 uint32_t binSize = 0;
 
 String jsonEscape(const String &s) {
@@ -134,6 +134,8 @@ void doCheck() {
 
   String tag, n, u, a;
   readStr(body, findKey(body, "tag_name", 0), tag, 40);
+  String pub;
+  readStr(body, findKey(body, "published_at", 0), pub, 30);   // the release's own date comes before its assets
   readStr(body, findKey(body, "body", 0), n, MAX_NOTES);
   uint32_t size = 0;
   int at = findKey(body, "assets", 0);
@@ -156,7 +158,7 @@ void doCheck() {
   int c2 = cmpVer(got, have);
   String ver = tag[0] == 'v' || tag[0] == 'V' ? tag.substring(1) : tag;
   xSemaphoreTake(mtx, portMAX_DELAY);
-  latest = ver; notes = n; url = u; binSize = size; err = "";
+  latest = ver; latestDate = pub.substring(0, 10); notes = n; url = u; binSize = size; err = "";
   xSemaphoreGive(mtx);
   checkedAtMs = millis();
   if (c2 <= 0) { state = S_UPTODATE; logf("Update: up to date (this %s, latest release %s)", AC_FW_VERSION, ver.c_str()); return; }
@@ -235,7 +237,8 @@ bool startInstall(String *why) {
 String statusJson() {
   static const char *ST[] = {"idle", "checking", "uptodate", "available", "installing", "done", "failed"};
   xSemaphoreTake(mtx, portMAX_DELAY);
-  String o = String("{\"state\":\"") + ST[state] + "\",\"current\":\"" AC_FW_VERSION "\",\"latest\":" + jsonEscape(latest) +
+  String o = String("{\"state\":\"") + ST[state] + "\",\"current\":\"" AC_FW_VERSION "\",\"currentDate\":\"" AC_FW_DATE "\",\"latest\":" + jsonEscape(latest) +
+             ",\"latestDate\":" + jsonEscape(latestDate) +
              ",\"notes\":" + jsonEscape(notes) + ",\"size\":" + String(binSize) + ",\"pct\":" + String((int)pct) +
              ",\"error\":" + jsonEscape(err) + ",\"checkedAgo\":" + String(checkedAtMs ? (long)((millis() - checkedAtMs) / 1000) : -1L) +
              ",\"online\":" + (web::homeIp().length() ? "true" : "false") + "}";

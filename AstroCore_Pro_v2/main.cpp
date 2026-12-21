@@ -24,7 +24,7 @@ void acSetup() {
   diag::begin();                                 // before any logging: keeps the log from before this start
   Serial.begin(115200);
   delay(300);                                    // let USB serial connect (does not wait if no computer)
-  logf("AstroCore Pro v2 firmware %s", AC_FW_VERSION);
+  logf("AstroCore Pro v2 firmware %s (released %s)", AC_FW_VERSION, AC_FW_DATE);
   logf("SD firmware loader: %s", g_loaderMessage.c_str());
 
   bool stored = settingsLoad();

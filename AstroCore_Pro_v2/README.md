@@ -287,9 +287,11 @@ Saved settings are kept through firmware updates. A setting added by a newer fir
 
 ## 9. Updating firmware later
 
+The **Firmware** card shows the version this droid runs and its release date, for example *firmware 1.0, released Dec 21, 2026*.
+
 **The easy way: Check for updates.** With the droid connected to your home Wi-Fi (section 7), open the **Firmware** card and press **Check for updates**. The board asks GitHub for the latest release:
 - **Up to date:** nothing to do.
-- **Version X is available:** the release notes are shown. Press **Install version X** and confirm. The board downloads the update itself (about 1.3 MB), installs it, and restarts, which takes about a minute. Keep it powered on. The dome and remote keep working until the restart, settings are kept, and the page reconnects by itself when the board is back.
+- **Version X is available:** its release date and release notes are shown. Press **Install version X** and confirm. The board downloads the update itself (about 1.3 MB), installs it, and restarts, which takes about a minute. Keep it powered on. The dome and remote keep working until the restart, settings are kept, and the page reconnects by itself when the board is back.
 - If something goes wrong (no internet, the download stops), you're told why and nothing is changed. Press **Try again**.
 
 Only full releases are offered, never test (pre-release) versions. The button needs home Wi-Fi because the droid's own network has no internet. USB: `update` checks, `update status` shows the result, `update install` installs.

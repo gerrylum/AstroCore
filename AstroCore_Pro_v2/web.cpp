@@ -98,7 +98,7 @@ void sendJson(const String &body, int code = 200) {
 void handleStatus() {
   ControlStatus s = controlStatus();
   String o; o.reserve(512);
-  o += "{\"fw\":\"" AC_FW_VERSION "\"";
+  o += "{\"fw\":\"" AC_FW_VERSION "\",\"fwDate\":\"" AC_FW_DATE "\"";
   o += ",\"uptime\":" + String(millis() / 1000);
   o += ",\"vin\":" + String(s.vin, 2);
   o += ",\"lowBatt\":" + String(s.lowBattery ? "true" : "false");

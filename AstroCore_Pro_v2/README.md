@@ -252,9 +252,12 @@ More about home Wi-Fi:
 **Diagnostics.** If R2 plays the startup sound out of the blue, or personality mode turns itself off, the board has probably restarted. The card starts folded, with a one-line summary (how long the board has been running and why it last restarted); tap its heading to open it. It remembers whether you left it open, and the status bar's warning after an unexpected restart opens it too. Opened, it shows:
 - **How long it has been running**, and its free memory: now, at its lowest, and the largest free block. Free memory that keeps falling over hours points to a memory leak.
 - **The last 10 restarts**, each with its time, its reason and how long the board had been running before it. The reasons are: *Power switched on*, *Reset button*, *Restarted by the firmware* (with why: an update, the restart button, …), *Power dip (brownout)* (check the battery and wiring, and whether the dome servo stalls), *Crash*, and *Froze (watchdog)* (both firmware faults). A crash also shows crash details: send those with the log so the fault can be found. The status bar warns after an unexpected restart.
-- **The log**, from before the last restart and since. It survives a restart, but not switching the power off. Every personality mode change is logged with its cause (CH3 double-click, motion sensor, low battery, the app, …), and memory health every 10 minutes.
+- **Saved events**, listed first: home Wi-Fi drop-outs (with the router's reason code) and update problems, the last 12. They're kept in flash, so unlike the log they survive switching the power off.
+- **The log**, from before the last restart and since. It survives a restart, but not switching the power off. Every personality mode change is logged with its cause (CH3 double-click, motion sensor, low battery, the app, …), and memory health every 10 minutes. It refreshes every 5 seconds while the card is open, so **Copy** and **Download log** get the latest.
 
-**Download log** saves both, with the restart history, as a text file to send. **Clear history** empties the restart list.
+**Download log** saves all of it, with the restart history, as a text file to send. **Clear history** empties the restart list and the saved events.
+
+If the web page ever stops responding for 45 seconds, the board restarts itself, and the restart list says what it was doing (*web froze: …*).
 
 Wi-Fi turns itself off after 10 minutes with nobody connected. That's adjustable, and keeps 2.4 GHz traffic away from your receiver.
 
@@ -288,11 +291,13 @@ Saved settings are kept through firmware updates. A setting added by a newer fir
 
 The **Firmware** card shows the version this droid runs and its release date, for example *firmware 1.0.3, released Dec 22, 2026*.
 
-**The easy way: Check for updates.** With the droid connected to your home Wi-Fi (section 7), open the **Firmware** card and press **Check for updates**. The board asks GitHub for the latest release:
+**The easy way: Check for updates.** With the droid connected to your home Wi-Fi (section 7), open the **Firmware** card and press **Check for updates**. To make room for the secure connection to GitHub, the droid restarts briefly into **update mode**: only home Wi-Fi and the update run (the STAT LED blinks), then it restarts normally, without the startup sound. The page says so and reconnects by itself after about half a minute, with the result:
 - **Up to date:** nothing to do.
-- **Version X is available:** its release date and release notes are shown. Press **Install version X** and confirm. The board downloads the update itself (about 1.3 MB), installs it, and restarts, which takes about a minute. Keep it powered on. The dome and remote keep working until the restart, settings are kept, and the page reconnects by itself when the board is back.
+- **Version X is available:** its release date and release notes are shown. Press **Install version X** and confirm. The droid restarts into update mode, downloads the update (about 1.5 MB), installs it and restarts on the new version, which takes about a minute. Keep it powered on. Settings are kept, and the page reconnects and reloads by itself.
 - **Couldn't check for updates** or **Update failed:** the message names the server it couldn't reach. The Diagnostics card's log has the details: the secure connection's error and the free memory at that moment. Nothing is changed when a download fails; try again, and if it keeps failing, download `firmware.bin` from the Releases page and install it from the Firmware card instead.
-- If something goes wrong (no internet, the download stops), you're told why and nothing is changed. Press **Try again**.
+- If something goes wrong (no internet, the download stops), you're told why and nothing is changed. Press **Try again**. If anything goes wrong in update mode itself, the next start is a normal one.
+
+Update mode exists since 1.0.3. A droid on 1.0.2 or earlier needs 1.0.3 installed by hand once (below); after that the button works.
 
 Only full releases are offered, never test (pre-release) versions. The button needs home Wi-Fi because the droid's own network has no internet. USB: `update` checks, `update status` shows the result, `update install` installs.
 

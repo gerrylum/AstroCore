@@ -119,7 +119,7 @@ The **Remote** card on the Wi-Fi page does everything the transmitter does, so a
 
 | Transmitter | Remote card |
 |---|---|
-| CH5 hold left/right | Hold **◀ Dome** or **Dome ▶**. Release to stop. If the phone loses its connection while you're holding, the dome stops on its own within a second |
+| CH5 hold left/right | Hold **◀** or **▶**. Release to stop. With a **continuous rotation servo**, a slider replaces them: slide left or right to spin the dome, and the further from the middle, the faster (all the way = the **Spin speed** setting). Let go and it springs back and the dome stops; a small dead zone in the middle ignores a wobbly finger. Either way, if the phone loses its connection while you're holding, the dome stops on its own within a second |
 | CH5 double click | **Center** (180°/270° servos) |
 | — | **Random move**: one dome move to a random spot within the personality roaming range, at a random speed (40–100 % of top speed). With a continuous servo, one random spin using the personality spin settings. App only |
 | CH3 double click | **Personality mode**. After a tap the button rests for 1.5 seconds (it dims), so an accidental double tap can't switch the mode straight back |
@@ -179,7 +179,7 @@ The page has a dark "service panel" look. The small LED strip in the top corner 
 
 The page shows:
 - **Status:** live battery voltage, mode, dome angle (or spin speed for a continuous servo) and volume, plus a bar for each receiver channel.
-- **Remote:** dome left/right (hold), center, random move, personality mode, motion sensor mode, random and stop sound, volume down, up and mute (see section 5).
+- **Remote:** dome left/right (hold; a speed slider for a continuous servo), center, random move, personality mode, motion sensor mode, random and stop sound, volume down, up and mute (see section 5).
 - **Animations:** your own routines, one button each; tap to play (see below).
 - **Favorite sounds:** one button per favorite; tap to play (see below).
 - **Sound files:** everything on the SD card, with upload, rename and delete (see below).
@@ -222,15 +222,14 @@ The page shows:
 - A block that doesn't fit your servo type is skipped and says so: Move dome and Center dome on a continuous servo, and Spin on a positional servo.
 - Playing an animation turns personality mode off, the same as the other dome buttons on the page.
 
-**Sound files.** This card shows every MP3 on the SD card, by folder, with its size and what it's used for (Favorite, Startup sound, Mode sound). Each file also shows **Plays at random** (green): personality mode and Random sound can pick it. Tap it to switch to **Left out of random**, and tap again to put it back. The startup and mode-change sounds show **Never random**. The list is saved on the card (`/random_skip.txt`) and follows a file when you rename it.
-
-**Deleting a folder.** Open a folder and tap **Delete folder** at the bottom of it. Nothing is deleted until you confirm: the page says how many MP3 files and folders go with it, and warns if the folder holds the startup or mode-change sound, favorites or your animations. Deleting removes everything in the folder, including other kinds of files and the folders inside it. The main folder can't be deleted. Big folders start closed; tap a folder to open it, or type in the search box.
+**Sound files.** This card shows every MP3 on the SD card, by folder, with its size and what it's used for (Favorite, Startup sound, Mode sound). Each file also shows **Plays at random** (green): personality mode and Random sound can pick it. Tap it to switch to **Left out of random**, and tap again to put it back. The startup and mode-change sounds show **Never random**. The list is saved on the card (`/random_skip.txt`) and follows a file when you rename it.  Big folders start closed; tap a folder to open it, or type in the search box.
 - **Upload:** pick the folder under **Upload to**, press **Upload MP3s** and choose one or more files. Each file shows its progress. A file with the same name as one already in that folder is skipped, unless you tick **Replace files that have the same name**. Only MP3s can be uploaded.
 - **Upload a folder:** choose a folder on your computer (for example your whole sound library). Its contents go into the main folder and its sub-folders are kept, so `sounds/02/001.mp3` becomes `/02/001.mp3`. Files that aren't MP3s, hidden files and anything more than two folders deep are skipped. Works in Chrome, Edge and Safari on a computer.
-- **Random and personality sounds:** files in the main folder named with a number (`0131 hello.mp3`) join them straight away. No restart needed.
+- **Random and personality sounds:** new uploads join them straight away, from any folder. No restart needed.
 - **Rename:** changes the name in the same folder (`.mp3` is added for you). Favorites and the startup and mode sounds that use the file are updated to the new name.
 - **Delete:** tap **Delete**, then **Confirm** within 4 seconds. If the file is a favorite or a sound setting, you're told first. Only MP3s can be deleted from here.
 - **New folder:** makes a folder in the main folder, ready to upload into.
+- **Delete folder:** at the bottom of an open folder. Nothing is deleted until you confirm: the page says how many MP3 files and folders go with it, and warns if the folder holds the startup or mode-change sound, favorites or your animations. Deleting removes everything in the folder, including other kinds of files and the folders inside it. The main folder can't be deleted.
 - If the file chooser doesn't open on a phone, you're probably in the network sign-in pop-up: open **http://192.168.4.1** in Safari or Chrome instead (see "On phones" above).
 
 **Home Wi-Fi.** The **Home Wi-Fi** card joins your home network as well as keeping the droid's own network:

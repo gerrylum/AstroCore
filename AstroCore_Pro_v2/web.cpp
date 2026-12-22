@@ -161,6 +161,7 @@ void handleCmd() {
   else if (c == "goto") ok = controlCommand(CMD_GOTO_DEG, n);
   else if (c == "spin") ok = controlCommand(CMD_SPIN, n, server.arg("ms").toInt());
   else if (c == "hold") ok = controlCommand(CMD_DOME_HOLD, n);
+  else if (c == "spinhold") ok = controlCommand(CMD_DOME_SPIN_HOLD, n);   // continuous servo slider: -100..100 % of the spin speed, resent while held
   else if (c == "motion") ok = controlCommand(CMD_SET_MOTION_MODE, n);
   else if (c == "randmove") ok = controlCommand(CMD_RANDOM_MOVE);
   else if (c == "fav") ok = favorites::play(n);

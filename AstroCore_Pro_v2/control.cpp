@@ -208,6 +208,7 @@ static int appliedServoType = -1;
 
 // app (web page) dome buttons: act like holding CH5
 static int webHoldDir = 0;
+static float webHoldFrac = 1.0f;          // continuous servo: share of the spin speed the app's slider asks for (0..1)
 static unsigned long webHoldUntilMs = 0;
 
 // motion sensor mode
@@ -882,6 +883,17 @@ static void runCommand(const Cmd &c) {
       if (personalityMode) setPersonality(false, false, "dome hold from the app");
       centerCommandActive = false; crTestActive = false;
       webHoldDir = c.a < 0 ? -1 : 1;
+      webHoldFrac = 1.0f;
+      webHoldUntilMs = millis() + WEB_HOLD_TIMEOUT_MS;
+      break;
+    case CMD_DOME_SPIN_HOLD:                     // continuous servo slider: a = -100..100 % of the spin speed, 0 = release; resent while held
+      if (c.a == 0) { webHoldDir = 0; break; }
+      if (!servoContinuous()) break;             // the slider only shows for a continuous servo
+      if (animP) animEnd("stopped");
+      if (personalityMode) setPersonality(false, false, "dome slider in the app");
+      crTestActive = false;
+      webHoldDir = c.a < 0 ? -1 : 1;
+      webHoldFrac = clampInt(abs(c.a), 0, 100) / 100.0f;
       webHoldUntilMs = millis() + WEB_HOLD_TIMEOUT_MS;
       break;
     case CMD_SET_MOTION_MODE: setMotionMode(c.a == 2 ? !motionMode : c.a != 0); break;   // 0 off, 1 on, 2 toggle
@@ -1101,7 +1113,8 @@ void controlLoop() {
     if (dir != 0 && animP) animEnd("taken over");
     if (dir != 0) crTestActive = false;
     if (crTestActive && (long)(now - crTestUntilMs) >= 0) crTestActive = false;
-    crTarget = crTestActive ? crTestSpeed : dir * S.crSpeedPct / 100.0f;
+    float frac = ch5MoveDir != 0 ? 1.0f : webHoldFrac;     // CH5 is on/off; the app slider sets how fast
+    crTarget = crTestActive ? crTestSpeed : dir * frac * S.crSpeedPct / 100.0f;
   } else if (!personalityMode || animOn) {
     updateCh5Arming(pwmCh5Dome);
     int dir = ch5MoveDir != 0 ? ch5MoveDir : webHoldDir;

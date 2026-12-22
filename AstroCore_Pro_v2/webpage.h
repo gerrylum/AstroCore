@@ -78,6 +78,17 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 .hold.active{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 .dpad>button:not(.hold){flex:1;min-height:58px;padding-left:6px;padding-right:6px}
 .dpad .rnd{margin-left:10px}
+.dpad.crm{flex-wrap:wrap;row-gap:10px}.dpad.crm .rnd{margin-left:0}
+.spinsl{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.slab{display:flex;justify-content:space-between;align-items:baseline;font:600 12px var(--mono);color:var(--muted)}
+.slab b{color:var(--ink);font-size:13px}.spinsl.on .slab b{color:var(--accent)}
+#spinSl{-webkit-appearance:none;appearance:none;width:100%;height:46px;margin:0;background:transparent;touch-action:none;cursor:grab}
+#spinSl::-webkit-slider-runnable-track{height:12px;border-radius:6px;border:1px solid var(--seam);background:linear-gradient(90deg,rgba(76,141,255,.35),var(--well) 45%,var(--well) 55%,rgba(76,141,255,.35)),var(--well);box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+#spinSl::-moz-range-track{height:12px;border-radius:6px;border:1px solid var(--seam);background:linear-gradient(90deg,rgba(76,141,255,.35),var(--well) 45%,var(--well) 55%,rgba(76,141,255,.35)),var(--well)}
+#spinSl::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-17px;border-radius:50%;border:1px solid #86B4FF;background:radial-gradient(circle at 50% 40%,#5C9AFF,#2F62C4);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+#spinSl::-moz-range-thumb{width:44px;height:44px;border-radius:50%;border:1px solid #86B4FF;background:radial-gradient(circle at 50% 40%,#5C9AFF,#2F62C4)}
+#spinSl:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.spinsl.back #spinSl{transition:none}
 #motionInfo{margin:8px 0 0}
 .vol{display:flex;align-items:center;gap:8px;margin-top:12px}
 .vol .vb{min-width:52px;font-size:20px;line-height:1;padding:10px 0;display:inline-flex;align-items:center;justify-content:center}
@@ -101,9 +112,9 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 .sdrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:7px 0;border-top:1px dashed rgba(140,170,220,.12)}
 .sdrow .nm{overflow-wrap:anywhere;font:500 13.5px var(--mono)}
 .sdrow .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
-.rnd{font:600 11px var(--mono);padding:4px 9px;min-height:30px;border-radius:15px;border:1px solid #2F6B55;background:rgba(61,220,151,.08);color:var(--ok);cursor:pointer;box-shadow:none}
-.rnd.off{border-color:var(--seam-hi);background:none;color:var(--muted)}
-span.rnd{cursor:default;display:inline-block;min-height:0;padding:2px 8px}
+.rtg{font:600 11px var(--mono);padding:4px 9px;min-height:30px;border-radius:15px;border:1px solid #2F6B55;background:rgba(61,220,151,.08);color:var(--ok);cursor:pointer;box-shadow:none}
+.rtg.off{border-color:var(--seam-hi);background:none;color:var(--muted)}
+span.rtg{cursor:default;display:inline-block;min-height:0;padding:2px 8px}
 .tag{font:600 10.5px var(--mono);padding:1px 6px;border-radius:3px;border:1px solid var(--seam-hi);color:#A9C6FF}
 .sdrow .acts{display:flex;gap:4px;grid-row:1/3;grid-column:2}.sdrow .acts button{padding:7px 10px}
 .sdrow input{font-size:13.5px;padding:6px 8px}
@@ -297,12 +308,17 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 
 <section class="card" data-sec="remote"><h2>Remote</h2>
  <div class="dpad">
-  <button class="hold" data-d="-1" aria-label="Turn dome left, hold to keep turning">◀</button>
+  <button class="hold pos" data-d="-1" aria-label="Turn dome left, hold to keep turning">◀</button>
   <button onclick="cmd('center')" class="pos">Center</button>
-  <button class="hold" data-d="1" aria-label="Turn dome right, hold to keep turning">▶</button>
+  <button class="hold pos" data-d="1" aria-label="Turn dome right, hold to keep turning">▶</button>
+  <div class="spinsl cr" hidden>
+   <div class="slab" aria-hidden="true"><span>◀ Left</span><b id="spinOut">Stopped</b><span>Right ▶</span></div>
+   <input type="range" id="spinSl" min="-100" max="100" step="1" value="0" aria-label="Spin the dome: slide left or right, further is faster. Springs back to stop when you let go" aria-valuetext="Stopped">
+  </div>
   <button onclick="cmd('randmove')" class="rnd" title="Move the dome to a random spot at a random speed">Random move</button>
  </div>
- <p class="note" style="margin:6px 0 12px">Hold ◀ or ▶ to turn the dome, like holding CH5. Random move sends it to a random spot at a random speed.</p>
+ <p class="note pos" style="margin:6px 0 12px">Hold ◀ or ▶ to turn the dome, like holding CH5. Random move sends it to a random spot at a random speed.</p>
+ <p class="note cr" style="margin:6px 0 12px" hidden>Slide to spin the dome: the further from the middle, the faster, up to the spin speed in Settings. Let go and it springs back and the dome stops.</p>
  <div class="row">
   <button id="pers" onclick="persTap()">Personality mode</button>
   <button id="motionBtn" onclick="cmd('motion',2)" hidden>Motion sensor mode</button>
@@ -470,6 +486,21 @@ let holdD=0,holdT=0,holdBtn=null;
 function sendHold(){if(holdD)post('/api/cmd',{c:'hold',n:holdD})}
 function holdStart(b){holdEnd();holdD=+b.dataset.d;holdBtn=b;b.classList.add('active');sendHold();holdT=setInterval(sendHold,250)}
 function holdEnd(){if(!holdD)return;holdD=0;clearInterval(holdT);if(holdBtn)holdBtn.classList.remove('active');holdBtn=null;post('/api/cmd',{c:'hold',n:0})}
+// ---- continuous servo: spin slider. Speed follows how far it is from the middle; it springs back on release ----
+let spinV=0,spinT=0,spinLast=0;
+function spinPct(){const v=+$('spinSl').value;return Math.abs(v)<8?0:v}     // a small dead zone around the middle
+function spinShow(){const v=spinPct(),o=$('spinOut'),t=v?(v<0?'Left ':'Right ')+Math.abs(v)+'%':'Stopped';o.textContent=t;$('spinSl').setAttribute('aria-valuetext',t);$('spinSl').parentNode.classList.toggle('on',!!v)}
+function spinSend(force){const v=spinPct(),now=Date.now();if(!force&&v===spinV&&now-spinLast<200)return;if(!force&&v!==0&&now-spinLast<80)return;spinV=v;spinLast=now;post('/api/cmd',{c:'spinhold',n:v})}
+function spinMove(){spinShow();spinSend(false);if(!spinT)spinT=setInterval(()=>{if(spinPct())spinSend(true)},250)}
+function spinEnd(){clearInterval(spinT);spinT=0;const sl=$('spinSl');
+ // glide back to the middle so it's clear the dome is stopping
+ const from=+sl.value,t0=Date.now();(function step(){const k=Math.min(1,(Date.now()-t0)/160);sl.value=Math.round(from*(1-k));spinShow();if(k<1)requestAnimationFrame(step)})();
+ spinV=0;spinLast=Date.now();post('/api/cmd',{c:'spinhold',n:0})}
+(function(){const sl=$('spinSl');
+ sl.addEventListener('input',spinMove);
+ ['pointerup','pointercancel','touchend','touchcancel','mouseup','change','blur'].forEach(t=>sl.addEventListener(t,()=>{if(spinT||spinPct()||spinV)spinEnd()}));
+ sl.addEventListener('keyup',e=>{if(e.key==='Escape'||e.key===' '){spinEnd()}});
+})();
 document.querySelectorAll('.hold').forEach(b=>{
  if(window.PointerEvent){
   b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}holdStart(b)});
@@ -554,8 +585,8 @@ function sdRow(f){
 // Random play (personality mode, Random sound, CH3 single click) picks from every folder; a file can be left out.
 function sdRnd(f){
  const sys=sdUses(f.p).some(t=>t!=='Favorite');
- if(sys)return '<span class="rnd off" title="The startup and mode sounds are never played at random">Never random</span>';
- return `<button class="rnd ${f.x?'off':''}" aria-pressed="${!f.x}" data-p="${esc(f.p)}" onclick="sdRandom(this.dataset.p,${f.x?1:0})" title="${f.x?'Left out of personality mode and Random sound. Tap to put it back':'Personality mode and Random sound can pick this. Tap to leave it out'}">${f.x?'Left out of random':'Plays at random'}</button>`;
+ if(sys)return '<span class="rtg off" title="The startup and mode sounds are never played at random">Never random</span>';
+ return `<button class="rtg ${f.x?'off':''}" aria-pressed="${!f.x}" data-p="${esc(f.p)}" onclick="sdRandom(this.dataset.p,${f.x?1:0})" title="${f.x?'Left out of personality mode and Random sound. Tap to put it back':'Personality mode and Random sound can pick this. Tap to leave it out'}">${f.x?'Left out of random':'Plays at random'}</button>`;
 }
 async function sdRandom(p,on){
  const r=await post('/api/sd/random',{path:p,on:on});
@@ -1069,6 +1100,7 @@ function applyServoType(){
  sgList();
  document.querySelectorAll('.pos').forEach(e=>e.hidden=cr);
  document.querySelectorAll('.cr').forEach(e=>e.hidden=!cr);
+ document.querySelector('.dpad').classList.toggle('crm',cr);   // continuous: the spin slider gets its own row
  const r=$('deg'),max=t===0?180:t===3?360:270;r.max=max;if(+r.value>max){r.value=max;$('degOut').textContent=max+'°'}
 }
 function field(d){

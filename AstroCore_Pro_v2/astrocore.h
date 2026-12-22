@@ -237,6 +237,8 @@ int clients();
 String ssid();
 String homeIp();                      // address on the home network ("" if not connected)
 bool uploadBusy();                    // a firmware or sound file upload is in progress
+void beat(const char *phase = nullptr);  // "the web task is still working" (long jobs call it); phase = what it's doing
+void watchdog(unsigned long now);     // control loop: restart if the web page has stopped being served (see web.cpp)
 }  // namespace web
 
 // ============================================================================
@@ -288,6 +290,7 @@ void begin();
 bool startCheck(String *why);         // runs in the background; see statusJson()
 bool startInstall(String *why);       // after a check found a newer version; restarts when done
 bool busy();                          // checking, downloading or about to restart
+const char *phase();                  // the step the update job is on ("idle" when none), for the web watchdog
 String statusJson();
 }  // namespace updater
 

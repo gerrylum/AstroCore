@@ -16,6 +16,11 @@ namespace {
 WebServer server(80);
 DNSServer dns;
 volatile bool apOn = false, wantOn = false;
+// Web watchdog: the web task notes the time and what it's doing; the control loop (other core) restarts the board
+// if that stops for WEB_FROZEN_MS, so a stuck page fixes itself and the restart reason says where it was stuck.
+volatile unsigned long webBeatMs = 0;
+volatile const char *webPhase = "starting";
+const unsigned long WEB_FROZEN_MS = 45000;
 String apSsid;
 unsigned long lastClientMs = 0;
 volatile bool uploading = false;
@@ -197,6 +202,7 @@ void handleUploadChunk() {
   } else if (fwRejected) {
     return;
   } else if (u.status == UPLOAD_FILE_WRITE) {
+    beat();
     if (Update.write(u.buf, u.currentSize) != u.currentSize) logf("Update write failed");
   } else if (u.status == UPLOAD_FILE_END) {
     if (Update.end(true)) logf("Firmware upload complete: %u bytes", u.totalSize);
@@ -220,6 +226,7 @@ void handleSdUploadChunk() {
     if (!sdfiles::uploadBegin(server.arg("dir"), u.filename, server.arg("overwrite") == "1", server.arg("mk") == "1", &e))
       sdUpErr = e.length() ? e : String("Upload failed");
   } else if (u.status == UPLOAD_FILE_WRITE) {
+    beat();
     if (!sdUpErr.length()) sdfiles::uploadWrite(u.buf, u.currentSize);
   } else if (u.status == UPLOAD_FILE_END) {
     String e, p;
@@ -530,11 +537,17 @@ void webTask(void *) {
     anim::update();                            // personality mode asked for an animation
     if (wantOn && !apOn) startAp();
     if (!wantOn && apOn) stopAp();
+    webBeatMs = millis();
     if (apOn) {
+      webPhase = "answering DNS";
       dns.processNextRequest();
+      webPhase = "serving a page request";
       server.handleClient();
       unsigned long now = millis();
+      webBeatMs = now;
+      webPhase = "home Wi-Fi";
       updateHome(now);
+      webPhase = "idle";
       // Stay on while someone's connected, a file is uploading, or we're on the home network.
       if (WiFi.softAPgetStationNum() > 0 || uploading || homeState == H_CONNECTED || updater::busy()) lastClientMs = now;
       else if (S.wifiTimeoutMin > 0 && now - lastClientMs > (unsigned long)S.wifiTimeoutMin * 60000UL) {
@@ -571,6 +584,18 @@ bool enabled() { return wantOn; }
 int clients() { return apOn ? WiFi.softAPgetStationNum() : 0; }
 String ssid() { return apSsid; }
 bool uploadBusy() { return uploading; }
+void beat(const char *phase) { webBeatMs = millis(); if (phase) webPhase = phase; }
+void watchdog(unsigned long now) {
+  unsigned long b = webBeatMs;
+  if (!apOn || !b || (long)(now - b) < (long)WEB_FROZEN_MS) return;
+  // Only the RTC log and the restart reason: no flash or SD access from here, in case that's what's stuck.
+  char why[64];
+  snprintf(why, sizeof why, "web froze: %.22s; update: %.16s", (const char *)webPhase, updater::phase());
+  logf("Wi-Fi page stopped responding for %lu s (%s, update job: %s); restarting", (now - b) / 1000, (const char *)webPhase, updater::phase());
+  diag::noteRestart(why);
+  delay(300);
+  ESP.restart();
+}
 String homeIp() { return homeState == H_CONNECTED ? WiFi.localIP().toString() : String(); }
 
 }  // namespace web

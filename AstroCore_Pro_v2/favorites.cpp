@@ -68,6 +68,7 @@ bool parseLine(String line, Fav *out) {
 }
 
 void walk(const String &dirPath, int depth, std::vector<String> &out) {
+  web::beat();
   fs::FS *fs = storage::sounds();
   if (!fs) return;
   File dir = fs->open(dirPath);

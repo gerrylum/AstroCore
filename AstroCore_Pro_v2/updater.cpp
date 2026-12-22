@@ -30,6 +30,7 @@ volatile int pct = 0;
 volatile bool running = false;
 unsigned long checkedAtMs = 0;
 SemaphoreHandle_t mtx;                       // guards the strings below
+volatile const char *step = "idle";         // what the job is doing right now (shown if the web watchdog fires)
 String latest, latestDate, notes, url, err;
 uint32_t binSize = 0;
 
@@ -141,13 +142,16 @@ void doCheckOnce(bool *retry) {
   c.setHandshakeTimeout(20);
   HTTPClient h;
   h.setTimeout(15000);
+  h.setReuse(false);                           // never keep a connection (and its socket) open after we're done
   h.setUserAgent("AstroCore/" AC_FW_VERSION);  // GitHub's API refuses requests without one
+  step = "check: connecting";
   if (!h.begin(c, API_URL)) { setErr("Couldn't start the connection."); return; }
   h.addHeader("Accept", "application/vnd.github+json");
   int code = h.GET();
+  step = "check: reading reply";
   if (code < 0) {
     logf("Update: check failed: %s, %s", HTTPClient::errorToString(code).c_str(), tlsWhy(c, "api.github.com").c_str());
-    h.end(); setErr("Couldn't reach GitHub (" + HTTPClient::errorToString(code) + "). Check that your home Wi-Fi has internet."); return;
+    h.end(); c.stop(); setErr("Couldn't reach GitHub (" + HTTPClient::errorToString(code) + "). Check that your home Wi-Fi has internet."); return;
   }
   if (code == 404) { h.end(); setErr("No release found. The firmware repository may be private, or nothing has been released yet."); return; }
   if (code == 403 || code == 429) { h.end(); setErr("GitHub is limiting requests from your network. Try again in an hour."); return; }
@@ -155,7 +159,10 @@ void doCheckOnce(bool *retry) {
   int len = h.getSize();
   if (len > (int)MAX_REPLY) { h.end(); setErr("GitHub's reply was too big."); return; }
   String body = h.getString();
+  step = "check: closing";
   h.end();
+  c.stop();
+  step = "check: reading release";
   if (!body.length() && !*retry) { logf("Update: GitHub's reply was empty"); *retry = true; return; }   // happens now and then; one retry
   if (!body.length() || body.length() > MAX_REPLY) { setErr("GitHub's reply was empty or too big."); return; }
 
@@ -210,19 +217,22 @@ void doInstall() {
     c0.setHandshakeTimeout(20);
     HTTPClient h;
     h.setTimeout(15000);
+    h.setReuse(false);
     h.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
     h.setUserAgent("AstroCore/" AC_FW_VERSION);
     const char *keep[] = {"Location"};
     h.collectHeaders(keep, 1);
     if (!h.begin(c0, from)) { setErr("Couldn't start the download."); return; }
+    step = "install: asking github.com";
     int code = h.sendRequest("HEAD");
     if (code < 0) {
       String why = tlsWhy(c0, hostOf(from));
       logf("Update: couldn't reach %s: %s, %s", hostOf(from).c_str(), HTTPClient::errorToString(code).c_str(), why.c_str());
-      h.end(); setErr("Couldn't reach " + hostOf(from) + " (" + HTTPClient::errorToString(code) + "). Nothing was changed; try again."); return;
+      h.end(); c0.stop(); setErr("Couldn't reach " + hostOf(from) + " (" + HTTPClient::errorToString(code) + "). Nothing was changed; try again."); return;
     }
     String loc = h.header("Location");
     h.end();
+    c0.stop();
     if (code >= 300 && code < 400 && loc.startsWith("https://")) {
       logf("Update: GitHub sent the download to %s", hostOf(loc).c_str());
       from = loc;
@@ -235,7 +245,9 @@ void doInstall() {
   hu.rebootOnUpdate(false);
   hu.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);   // in case the file server redirects again
   hu.onProgress([](int cur, int total) { if (total > 0) pct = (int)((int64_t)cur * 100 / total); });
+  step = "install: downloading";
   t_httpUpdate_return r = hu.update(c, from, AC_FW_VERSION);
+  c.stop();
   if (r == HTTP_UPDATE_OK) {
     pct = 100;
     state = S_DONE;
@@ -258,6 +270,7 @@ void doInstall() {
 void jobTask(void *arg) {
   int job = (int)(intptr_t)arg;
   if (job == 1) doCheck(); else doInstall();
+  step = "idle";
   running = false;
   vTaskDelete(nullptr);
 }
@@ -284,6 +297,7 @@ bool start(int job, String *why) {
 void begin() { mtx = xSemaphoreCreateMutex(); }
 
 bool busy() { return running || state == S_INSTALLING || state == S_DONE; }
+const char *phase() { return (const char *)step; }
 
 bool startCheck(String *why) { return start(1, why); }
 

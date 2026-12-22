@@ -30,6 +30,7 @@ bool skippedPath(const std::vector<String> &skip, const String &p) {
 
 void walkRandom(fs::FS &fs, const String &dirPath, int depth, const std::vector<String> &skip,
                 std::vector<char> &pool, std::vector<uint32_t> &off, bool &full) {
+  web::beat();
   File dir = fs.open(dirPath);
   if (!dir || !dir.isDirectory()) return;
   std::vector<String> subdirs;

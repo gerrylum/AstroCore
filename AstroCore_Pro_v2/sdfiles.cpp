@@ -83,6 +83,7 @@ void stopIfPlaying(const String &path) {
 
 std::vector<String> walkSkip;            // filled by listJson for walk()
 void walk(fs::FS &fs, const String &dirPath, int depth, String &files, String &dirs, int &count) {
+  web::beat();
   File dir = fs.open(dirPath);
   if (!dir || !dir.isDirectory()) return;
   if (dirs.length() > 1) dirs += ',';
@@ -169,7 +170,7 @@ bool rmTree(fs::FS &fs, const String &dir, int depth, int &files, String *err) {
     if (f.isDirectory()) subs.push_back(p); else kids.push_back(p);
   }
   d.close();
-  for (auto &k : kids) { if (!fs.remove(k)) { *err = "Could not delete " + baseName(k); return false; } files++; }
+  for (auto &k : kids) { if (!fs.remove(k)) { *err = "Could not delete " + baseName(k); return false; } files++; web::beat(); }
   for (auto &s : subs) if (!rmTree(fs, s, depth + 1, files, err)) return false;
   if (!fs.rmdir(dir)) { *err = "Could not delete the folder " + baseName(dir); return false; }
   return true;

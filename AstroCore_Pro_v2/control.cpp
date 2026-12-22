@@ -1041,6 +1041,7 @@ void controlBegin() {
 void controlLoop() {
   unsigned long now = millis();
   diag::tick(now);
+  web::watchdog(now);
 
   Cmd c;
   while (cmdQ && xQueueReceive(cmdQ, &c, 0) == pdTRUE) runCommand(c);

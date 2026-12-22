@@ -11,13 +11,14 @@ GitHub builds and publishes releases by itself (`.github/workflows/firmware.yml`
 
 1. In `AstroCore_Pro_v2/astrocore.h`, set `AC_FW_VERSION` to `"1.2.3"` and `AC_FW_DATE` to the release date (`"YYYY-MM-DD"`; the Firmware card shows it).
 2. Write the release notes in `release-notes/v1.2.3.md`. Droids show them (the first 1200 characters, as plain text), so keep them short and plain.
-3. Commit and push to `main`, then push the tag: `git tag v1.2.3 && git push origin v1.2.3`.
+3. Commit and push to `main`.
 
-GitHub then builds the firmware with esp32 core 3.3.4 and publishes release **v1.2.3** ("Firmware 1.2.3") with `firmware.bin` and the full install image attached, as the latest full release. It takes a few minutes; watch it under the repository's **Actions** tab.
+That's it: on that push GitHub sees a version with release notes and no release yet, so it builds the firmware with esp32 core 3.3.4 and publishes release **v1.2.3** ("Firmware 1.2.3") with `firmware.bin` and the full install image attached, as the latest full release. It takes a few minutes; watch it under the repository's **Actions** tab.
 
 It refuses to publish, and says why under **Actions**, if:
-- the tag doesn't match `AC_FW_VERSION` (droids compare that number), or
-- `release-notes/<tag>.md` is missing.
+- you push a tag by hand and it doesn't match `AC_FW_VERSION` (droids compare that number), or has no `release-notes/<tag>.md`.
+
+A push to `main` whose version already has a release, or has no release notes yet, only builds. So you can write the notes as you go and publish by adding the file last. Pushing a tag like `v1.2.3` by hand works too.
 
 Every push to `main` also builds the firmware as a check. The files are kept for 30 days on that run's page under **Artifacts**, which is handy for trying a build before releasing it.
 

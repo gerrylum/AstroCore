@@ -37,6 +37,7 @@ portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 String prevLog;                   // the log from before this start (copied out of RTC memory at boot)
 uint32_t prevUptimeMs = 0;        // how long the board had been running before this start (0 = unknown)
 String history;                   // JSON array of restarts, newest first
+uint32_t startNo = 0;             // this start's number, for saved events
 unsigned long lastHealthMs = 0;
 
 const char *reasonText(esp_reset_reason_t r) {
@@ -128,6 +129,7 @@ void begin() {
   p.begin("diag", false);
   uint32_t n = p.getUInt("n", 0) + 1;
   p.putUInt("n", n);
+  startNo = n;
   String h = p.getString("h", "");
   String e = "{\"n\":" + String(n) + ",\"reason\":" + jsonEsc(reasonText(r)) + ",\"code\":" + String((int)r) +
              ",\"ranS\":" + String(kept ? (long)(prevUptimeMs / 1000) : -1L) + ",\"why\":" + jsonEsc(why) +
@@ -150,6 +152,44 @@ void begin() {
   logf("Start #%lu: %s%s%s%s", (unsigned long)n, reasonText(r), why.length() ? " (" : "", why.c_str(), why.length() ? ")" : "");
   if (kept) logf("Had been running for %lu s before this start", (unsigned long)(prevUptimeMs / 1000));
   if (crash.length()) logf("Crash details: %s", crash.c_str());
+}
+
+// Saved events: a few lines in flash that survive power-off (the RTC log doesn't). Newest first, at most 12.
+// For things worth knowing after a power cycle: Wi-Fi drop-outs, update failures. Not for frequent events
+// (flash wear), and never from an interrupt or a Wi-Fi event handler.
+void saveEvent(const char *text) {
+  char line[200];
+  unsigned long s = millis() / 1000;
+  snprintf(line, sizeof line, "start #%lu, %lu:%02lu:%02lu in: %s", (unsigned long)startNo, s / 3600, (s / 60) % 60, s % 60, text);
+  for (char *c = line; *c; c++) if (*c == '\n' || *c == '\r') *c = ' ';
+  Preferences p;
+  if (!p.begin("diag", false)) return;
+  String ev = p.getString("ev", "");
+  String keep = String(line) + "\n";
+  int count = 1;
+  for (int at = 0; at < (int)ev.length() && count < 12; count++) {
+    int nl = ev.indexOf('\n', at);
+    if (nl < 0) break;
+    keep += ev.substring(at, nl + 1);
+    at = nl + 1;
+  }
+  p.putString("ev", keep);
+  p.end();
+}
+String events() {
+  Preferences p;
+  if (!p.begin("diag", true)) return "[]";
+  String ev = p.getString("ev", "");
+  p.end();
+  String o = "[";
+  for (int at = 0; at < (int)ev.length();) {
+    int nl = ev.indexOf('\n', at);
+    if (nl < 0) break;
+    if (o.length() > 1) o += ",";
+    o += jsonEsc(ev.substring(at, nl));
+    at = nl + 1;
+  }
+  return o + "]";
 }
 
 void addLog(const char *line, size_t n) {
@@ -191,13 +231,14 @@ String logText() {
 String json() {
   return "{\"uptimeMs\":" + String(millis()) + ",\"prevUptimeMs\":" + String(prevUptimeMs) + ",\"heap\":" + String(ESP.getFreeHeap()) +
          ",\"heapMin\":" + String(ESP.getMinFreeHeap()) + ",\"heapBlock\":" + String(ESP.getMaxAllocHeap()) +
-         ",\"restarts\":" + history + ",\"prevLog\":" + jsonEsc(prevLog) + ",\"log\":" + jsonEsc(logText()) + "}";
+         ",\"restarts\":" + history + ",\"events\":" + events() + ",\"prevLog\":" + jsonEsc(prevLog) + ",\"log\":" + jsonEsc(logText()) + "}";
 }
 
 void clearHistory() {
   Preferences p;
   p.begin("diag", false);
   p.remove("h");
+  p.remove("ev");
   p.end();
   history = "[]";
   prevLog = String();

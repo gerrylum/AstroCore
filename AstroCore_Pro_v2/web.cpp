@@ -504,11 +504,20 @@ void updateHome(unsigned long now) {
         logf("Home Wi-Fi: connected to %s, http://%s or http://astrocore.local", S.homeSsid, WiFi.localIP().toString().c_str());
       } else if (now - homeTryMs > HOME_CONNECT_MS) {
         logf("Home Wi-Fi: couldn't join %s (out of range or wrong password); retrying every few minutes", S.homeSsid);
+        char t[120];
+        snprintf(t, sizeof t, "Home Wi-Fi: couldn't rejoin %s within 20 s (%s, reason %u)", S.homeSsid, reasonWhy(staReason), (unsigned)staReason);
+        diag::saveEvent(t);
         homeStop(H_FAILED);
       }
       break;
     case H_CONNECTED:
-      if (WiFi.status() != WL_CONNECTED) { homeState = H_CONNECTING; homeTryMs = now; logf("Home Wi-Fi: connection lost, reconnecting"); }
+      if (WiFi.status() != WL_CONNECTED) {
+        homeState = H_CONNECTING; homeTryMs = now;
+        char t[120];
+        snprintf(t, sizeof t, "Home Wi-Fi: connection to %s lost (%s, reason %u; update job: %s)", S.homeSsid, reasonWhy(staReason), (unsigned)staReason, updater::phase());
+        logf("%s, reconnecting", t);
+        diag::saveEvent(t);
+      }
       break;
     case H_FAILED:
       if (S.homeSsid[0] && WiFi.softAPgetStationNum() == 0 && now - homeRetryMs > HOME_RETRY_MS) homeConnect();

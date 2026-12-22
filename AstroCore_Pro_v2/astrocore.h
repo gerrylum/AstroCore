@@ -280,6 +280,7 @@ void begin();                         // first thing in setup()
 void addLog(const char *line, size_t n);
 void tick(unsigned long now);         // control loop: uptime and memory health
 void noteRestart(const char *why);    // just before ESP.restart(), so the next start can say why
+void saveEvent(const char *text);     // keep a line in flash (survives power-off): Wi-Fi drop-outs, update failures
 String logText();
 String json();
 void clearHistory();

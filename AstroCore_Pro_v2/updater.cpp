@@ -150,7 +150,9 @@ void doCheckOnce(bool *retry) {
   int code = h.GET();
   step = "check: reading reply";
   if (code < 0) {
-    logf("Update: check failed: %s, %s", HTTPClient::errorToString(code).c_str(), tlsWhy(c, "api.github.com").c_str());
+    String t = "Update check failed: " + HTTPClient::errorToString(code) + ", " + tlsWhy(c, "api.github.com");
+    logf("%s", t.c_str());
+    diag::saveEvent(t.c_str());
     h.end(); c.stop(); setErr("Couldn't reach GitHub (" + HTTPClient::errorToString(code) + "). Check that your home Wi-Fi has internet."); return;
   }
   if (code == 404) { h.end(); setErr("No release found. The firmware repository may be private, or nothing has been released yet."); return; }
@@ -227,7 +229,9 @@ void doInstall() {
     int code = h.sendRequest("HEAD");
     if (code < 0) {
       String why = tlsWhy(c0, hostOf(from));
-      logf("Update: couldn't reach %s: %s, %s", hostOf(from).c_str(), HTTPClient::errorToString(code).c_str(), why.c_str());
+      String t = "Update: couldn't reach " + hostOf(from) + ": " + HTTPClient::errorToString(code) + ", " + why;
+      logf("%s", t.c_str());
+      diag::saveEvent(t.c_str());
       h.end(); c0.stop(); setErr("Couldn't reach " + hostOf(from) + " (" + HTTPClient::errorToString(code) + "). Nothing was changed; try again."); return;
     }
     String loc = h.header("Location");
@@ -247,6 +251,7 @@ void doInstall() {
   hu.onProgress([](int cur, int total) { if (total > 0) pct = (int)((int64_t)cur * 100 / total); });
   step = "install: downloading";
   t_httpUpdate_return r = hu.update(c, from, AC_FW_VERSION);
+  String dlWhy = r == HTTP_UPDATE_OK ? String() : tlsWhy(c, hostOf(from));   // read before closing
   c.stop();
   if (r == HTTP_UPDATE_OK) {
     pct = 100;
@@ -261,7 +266,9 @@ void doInstall() {
   if (code == HTTP_UE_TOO_LESS_SPACE) e = "The new firmware is too big for this board's flash layout. Install it over USB instead.";
   else if (code == HTTP_UE_BIN_VERIFY_HEADER_FAILED || code == HTTP_UE_BIN_FOR_WRONG_FLASH) e = "The downloaded file isn't valid firmware for this board. Nothing was changed.";
   else {
-    logf("Update: download from %s failed: %s, %s", hostOf(from).c_str(), e.c_str(), tlsWhy(c, hostOf(from)).c_str());
+    String t = "Update: download from " + hostOf(from) + " failed: " + e + ", " + dlWhy;
+    logf("%s", t.c_str());
+    diag::saveEvent(t.c_str());
     e = "The download from " + hostOf(from) + " failed (" + e + "). Nothing was changed; try again.";
   }
   setErr(e);

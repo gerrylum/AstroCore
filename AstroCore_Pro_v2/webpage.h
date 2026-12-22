@@ -1067,18 +1067,22 @@ function dgText(full){
  if(!DG)return '';
  const start=dgAt-DG.uptimeMs,prev=start-DG.prevUptimeMs-1500,o=[];
  if(full){o.push('AstroCore Pro v2 firmware '+(S.fw||'')+(S.fwDate?' (released '+S.fwDate+')':'')+', saved '+new Date(dgAt).toString());o.push('Restarts (newest first): '+JSON.stringify(DG.restarts,null,1));o.push('')}
+ if(DG.events&&DG.events.length){o.push('---- Saved events (kept through power-off), newest first ----');DG.events.forEach(e=>o.push(e));o.push('')}
  if(DG.prevLog){o.push('---- Before the last restart ----');o.push(dgLines(DG.prevLog,prev));o.push('')}
  o.push('---- Since this start ----');o.push(dgLines(DG.log,start));
  return o.join('\n');
 }
-function dgDownload(){
+// keep the Diagnostics log current while the card is on screen, so Copy and Download take what the board has now
+setInterval(()=>{const c=$('diagCard');if(c&&c.offsetParent!==null&&$('dgDet').open&&!document.hidden)dgLoad()},5000);
+async function dgDownload(){
+ await dgLoad();   // the log as it is now, not when the card opened
  if(!DG)return;const d=new Date(dgAt),p=n=>String(n).padStart(2,'0');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dgText(true)],{type:'text/plain'}));
  a.download='astrocore-log-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.txt';
  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 function dgCopy(){
- if(!DG)return;const t=dgText(true);
+ if(!DG)return;const t=dgText(true);   // the card refreshes every 5 s while it's on screen (Safari only copies straight from a tap)
  const done=()=>toast('Log copied'),fallback=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
   let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();ok?done():toast('Copy isn\'t available here. Use Download log.')};
  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fallback);else fallback();

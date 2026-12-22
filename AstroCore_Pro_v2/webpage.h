@@ -736,7 +736,13 @@ setInterval(()=>{
   l.className=c});
 },180);
 function bar(id,v){const e=$(id);if(v<0){e.style.opacity=.25;e.style.left='50%'}else{e.style.opacity=1;e.style.left=Math.max(0,Math.min(100,(v-1000)/10))+'%'}}
+// While the board checks or downloads an update, the page asks for status only every 5 s: each request costs the
+// board memory, and the secure connection to GitHub needs all it can get.
+var pollFullAt=0;
+function updBusy(){return typeof U==='object'&&(U.state==='checking'||U.state==='installing')}
 async function poll(){
+ if(updBusy()&&Date.now()-pollFullAt<5000)return;
+ pollFullAt=Date.now();
  try{
   const s=await (await fetch('/api/status')).json();S=s;S.down=false;
   $('ver').textContent='firmware '+s.fw;
@@ -1073,7 +1079,7 @@ function dgText(full){
  return o.join('\n');
 }
 // keep the Diagnostics log current while the card is on screen, so Copy and Download take what the board has now
-setInterval(()=>{const c=$('diagCard');if(c&&c.offsetParent!==null&&$('dgDet').open&&!document.hidden)dgLoad()},5000);
+setInterval(()=>{const c=$('diagCard');if(c&&c.offsetParent!==null&&$('dgDet').open&&!document.hidden&&!updBusy())dgLoad()},5000);
 async function dgDownload(){
  await dgLoad();   // the log as it is now, not when the card opened
  if(!DG)return;const d=new Date(dgAt),p=n=>String(n).padStart(2,'0');
@@ -1224,7 +1230,7 @@ async function defaults(){if(!confirmBox('Restore all settings to defaults? This
 // ---- check for updates (the board downloads from GitHub through home Wi-Fi) ----
 let U={},updTimer=null,updWas='',updAct='check';
 async function updLoad(){try{U=await (await fetch('/api/fwupdate')).json()}catch(e){return}updShow();
- if(U.state==='checking'||U.state==='installing'||U.state==='done'){if(!updTimer)updTimer=setInterval(updLoad,1000)}
+ if(U.state==='checking'||U.state==='installing'||U.state==='done'){if(!updTimer)updTimer=setInterval(updLoad,1000)}   // small request; the board shows "restarting" for only 2.5 s
  else if(updTimer){clearInterval(updTimer);updTimer=null}
  if(U.state==='done'&&updWas!=='done'){updWas='done';updAwait(U.latest)}else if(U.state!=='done')updWas=U.state}
 // "2026-12-21" -> "Dec 21, 2026" in the phone's own language (read as a calendar date, not a time, so it never shifts a day)

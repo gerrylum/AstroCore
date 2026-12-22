@@ -128,6 +128,26 @@ String hostOf(const String &u) {
   return u.substring(a, b < 0 ? u.length() : b);
 }
 
+// The trusted roots for a server: only what it needs, since each root costs memory in the handshake.
+const char *rootsFor(const String &host) {
+  if (host == "github.com" || host == "api.github.com") return ROOTS_GITHUB;
+  if (host.endsWith(".githubusercontent.com")) return ROOTS_FILES;
+  return ROOTS_ALL;
+}
+// A secure connection needs about 45 KB in one piece. Below that it fails, and the Wi-Fi driver (which needs
+// memory for every packet) can seize up with it, so stop early with a clear message instead.
+const uint32_t MIN_BLOCK = 50000;
+bool memOk(const char *stepName) {
+  uint32_t f = ESP.getFreeHeap(), b = ESP.getMaxAllocHeap();
+  logf("Update: memory before %s: free %lu, largest block %lu", stepName, (unsigned long)f, (unsigned long)b);
+  if (b >= MIN_BLOCK) return true;
+  String t = String("Not enough free memory to ") + stepName + " (largest block " + String(b / 1024) + " KB, needs " + String(MIN_BLOCK / 1024) +
+             " KB). Restart the board and try again.";
+  diag::saveEvent(("Update: " + t).c_str());
+  setErr(t);
+  return false;
+}
+
 void doCheckOnce(bool *retry);
 void doCheck() {
   bool retry = false;
@@ -137,8 +157,9 @@ void doCheck() {
 
 void doCheckOnce(bool *retry) {
   *retry = false;
+  if (!memOk("check")) return;
   NetworkClientSecure c;
-  c.setCACert(ROOT_CERTS);
+  c.setCACert(rootsFor("api.github.com"));
   c.setHandshakeTimeout(20);
   HTTPClient h;
   h.setTimeout(15000);
@@ -214,8 +235,9 @@ void doInstall() {
   // redirect to a different server failed on real boards ("connection refused").
   String from = u;
   {
+    if (!memOk("ask github.com for the download")) return;
     NetworkClientSecure c0;
-    c0.setCACert(ROOT_CERTS);
+    c0.setCACert(rootsFor(hostOf(from)));
     c0.setHandshakeTimeout(20);
     HTTPClient h;
     h.setTimeout(15000);
@@ -242,8 +264,9 @@ void doInstall() {
       from = loc;
     } else if (code != 200) { setErr("GitHub answered the download with error " + String(code) + ". Nothing was changed; try again."); return; }
   }
+  if (!memOk("download")) return;
   NetworkClientSecure c;                       // fresh connection for the file server
-  c.setCACert(ROOT_CERTS);
+  c.setCACert(rootsFor(hostOf(from)));
   c.setHandshakeTimeout(20);
   HTTPUpdate hu(20000);
   hu.rebootOnUpdate(false);

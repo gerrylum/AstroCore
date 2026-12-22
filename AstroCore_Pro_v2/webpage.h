@@ -73,13 +73,14 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 :focus-visible{outline:2px solid #8FB8FF;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 [hidden]{display:none!important}
-.dpad{display:flex;gap:8px}
-.hold{flex:1.25;min-height:58px;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.hold.active{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
-.dpad>button:not(.hold){flex:1;min-height:58px;padding-left:6px;padding-right:6px}
-.dpad .rnd{margin-left:10px}
-.dpad.crm{flex-wrap:wrap;row-gap:10px}.dpad.crm .rnd{margin-left:0}
-.spinsl{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.dome2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;align-items:stretch}
+.dome2 .side{display:flex;flex-direction:column;gap:8px}
+.dome2 .side button{flex:1;min-height:46px;padding:8px 6px}
+.spinsl{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+.dpos{position:relative;height:6px;margin:2px 22px 0;border-radius:3px;background:rgba(140,170,220,.10)}
+.dpos i{position:absolute;top:-3px;width:3px;height:12px;border-radius:2px;background:var(--ok);transform:translateX(-50%);transition:left .2s linear}
+.dpos s{position:absolute;top:-2px;width:1px;height:10px;background:var(--muted);opacity:.6}
+.cap{font:12px var(--mono);color:var(--muted);text-align:center;margin-top:2px}
 .slab{display:flex;justify-content:space-between;align-items:baseline;font:600 12px var(--mono);color:var(--muted)}
 .slab b{color:var(--ink);font-size:13px}.spinsl.on .slab b{color:var(--accent)}
 #spinSl{-webkit-appearance:none;appearance:none;width:100%;height:46px;margin:0;background:transparent;touch-action:none;cursor:grab}
@@ -88,7 +89,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 #spinSl::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-17px;border-radius:50%;border:1px solid #86B4FF;background:radial-gradient(circle at 50% 40%,#5C9AFF,#2F62C4);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 #spinSl::-moz-range-thumb{width:44px;height:44px;border-radius:50%;border:1px solid #86B4FF;background:radial-gradient(circle at 50% 40%,#5C9AFF,#2F62C4)}
 #spinSl:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
-.spinsl.back #spinSl{transition:none}
+
 #motionInfo{margin:8px 0 0}
 .vol{display:flex;align-items:center;gap:8px;margin-top:12px}
 .vol .vb{min-width:52px;font-size:20px;line-height:1;padding:10px 0;display:inline-flex;align-items:center;justify-content:center}
@@ -307,17 +308,19 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 </section>
 
 <section class="card" data-sec="remote"><h2>Remote</h2>
- <div class="dpad">
-  <button class="hold pos" data-d="-1" aria-label="Turn dome left, hold to keep turning">◀</button>
-  <button onclick="cmd('center')" class="pos">Center</button>
-  <button class="hold pos" data-d="1" aria-label="Turn dome right, hold to keep turning">▶</button>
-  <div class="spinsl cr" hidden>
+ <div class="dome2">
+  <div class="spinsl">
    <div class="slab" aria-hidden="true"><span>◀ Left</span><b id="spinOut">Stopped</b><span>Right ▶</span></div>
-   <input type="range" id="spinSl" min="-100" max="100" step="1" value="0" aria-label="Spin the dome: slide left or right, further is faster. Springs back to stop when you let go" aria-valuetext="Stopped">
+   <input type="range" id="spinSl" min="-100" max="100" step="1" value="0" aria-label="Turn the dome: slide left or right, further is faster. Springs back and stops when you let go" aria-valuetext="Stopped">
+   <div class="dpos pos" aria-hidden="true"><s id="dposC"></s><i id="dposI"></i></div>
+   <div class="cap pos" id="dposT"></div>
   </div>
-  <button onclick="cmd('randmove')" class="rnd" title="Move the dome to a random spot at a random speed">Random move</button>
+  <div class="side">
+   <button onclick="cmd('center')" class="pos">Center</button>
+   <button onclick="cmd('randmove')" class="rnd" title="Move the dome to a random spot at a random speed">Random move</button>
+  </div>
  </div>
- <p class="note pos" style="margin:6px 0 12px">Hold ◀ or ▶ to turn the dome, like holding CH5. Random move sends it to a random spot at a random speed.</p>
+ <p class="note pos" style="margin:6px 0 12px">Slide to turn the dome: the further from the middle, the faster. Let go and it stops where it is. <b>Center</b> brings it back to the middle; <b>Random move</b> sends it to a random spot.</p>
  <p class="note cr" style="margin:6px 0 12px" hidden>Slide to spin the dome: the further from the middle, the faster, up to the spin speed in Settings. Let go and it springs back and the dome stops.</p>
  <div class="row">
   <button id="pers" onclick="persTap()">Personality mode</button>
@@ -481,15 +484,19 @@ async function post(url,data){const r=await fetch(url,{method:'POST',body:new UR
 async function cmd(c,n){const r=await post('/api/cmd',{c,n:n==null?0:n});if(!r.ok)toast('Command failed');poll()}
 function spin(d){cmd('spin',d*+$('spd').value)}
 
-// ---- dome hold buttons: resend while held; the board releases on its own if these stop ----
-let holdD=0,holdT=0,holdBtn=null;
-function sendHold(){if(holdD)post('/api/cmd',{c:'hold',n:holdD})}
-function holdStart(b){holdEnd();holdD=+b.dataset.d;holdBtn=b;b.classList.add('active');sendHold();holdT=setInterval(sendHold,250)}
-function holdEnd(){if(!holdD)return;holdD=0;clearInterval(holdT);if(holdBtn)holdBtn.classList.remove('active');holdBtn=null;post('/api/cmd',{c:'hold',n:0})}
-// ---- continuous servo: spin slider. Speed follows how far it is from the middle; it springs back on release ----
+// Positional servos: a small gauge under the slider shows where the dome is (left to right as you see it)
+function domeGauge(s){
+ if(s.servoType===2||s.dome==null)return;
+ const st=s.servoType,trav=st===0?180:st===3?360:270,ctr=sv('centerDeg',trav/2),rs=sv('rightEndDeg',trav)>=sv('leftEndDeg',0)?1:-1;
+ const x=d=>(rs>0?d/trav:1-d/trav)*100;
+ $('dposI').style.left=x(s.dome).toFixed(1)+'%';$('dposC').style.left=x(ctr).toFixed(1)+'%';
+ $('dposT').textContent='Dome at '+Math.round(s.dome)+'° (0–'+trav+'°)';
+ if(!spinPct())spinShow();
+}
+// ---- the dome slider (every servo type). Speed follows how far it is from the middle; it springs back on release ----
 let spinV=0,spinT=0,spinLast=0;
 function spinPct(){const v=+$('spinSl').value;return Math.abs(v)<8?0:v}     // a small dead zone around the middle
-function spinShow(){const v=spinPct(),o=$('spinOut'),t=v?(v<0?'Left ':'Right ')+Math.abs(v)+'%':'Stopped';o.textContent=t;$('spinSl').setAttribute('aria-valuetext',t);$('spinSl').parentNode.classList.toggle('on',!!v)}
+function spinShow(){const v=spinPct(),o=$('spinOut'),t=v?(v<0?'Left ':'Right ')+Math.abs(v)+'%':'Stopped'+(S.servoType!==2&&S.dome!=null?' · '+Math.round(S.dome)+'°':'');o.textContent=t;$('spinSl').setAttribute('aria-valuetext',t);$('spinSl').parentNode.classList.toggle('on',!!v)}
 function spinSend(force){const v=spinPct(),now=Date.now();if(!force&&v===spinV&&now-spinLast<200)return;if(!force&&v!==0&&now-spinLast<80)return;spinV=v;spinLast=now;post('/api/cmd',{c:'spinhold',n:v})}
 function spinMove(){spinShow();spinSend(false);if(!spinT)spinT=setInterval(()=>{if(spinPct())spinSend(true)},250)}
 function spinEnd(){clearInterval(spinT);spinT=0;const sl=$('spinSl');
@@ -501,22 +508,10 @@ function spinEnd(){clearInterval(spinT);spinT=0;const sl=$('spinSl');
  ['pointerup','pointercancel','touchend','touchcancel','mouseup','change','blur'].forEach(t=>sl.addEventListener(t,()=>{if(spinT||spinPct()||spinV)spinEnd()}));
  sl.addEventListener('keyup',e=>{if(e.key==='Escape'||e.key===' '){spinEnd()}});
 })();
-document.querySelectorAll('.hold').forEach(b=>{
- if(window.PointerEvent){
-  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}holdStart(b)});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,holdEnd));
- }else{                                   // older iPhones (before iOS 13): touch and mouse events
-  b.addEventListener('touchstart',e=>{e.preventDefault();holdStart(b)},{passive:false});
-  ['touchend','touchcancel'].forEach(t=>b.addEventListener(t,holdEnd));
-  b.addEventListener('mousedown',()=>holdStart(b));b.addEventListener('mouseup',holdEnd);b.addEventListener('mouseleave',holdEnd);
- }
- b.addEventListener('contextmenu',e=>e.preventDefault());
- b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();holdStart(b)}});
- b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')holdEnd()});
- b.addEventListener('blur',holdEnd);
-});
-window.addEventListener('blur',holdEnd);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)holdEnd()});
+
+// switching apps or tabs mid-slide stops the dome straight away
+window.addEventListener('blur',()=>{if(spinT||spinV)spinEnd()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(spinT||spinV))spinEnd()});
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 // ---- sound-file settings (startup / mode change): same picker as favorites ----
@@ -747,6 +742,7 @@ async function poll(){
   $('ver').textContent='firmware '+s.fw;
   $('vin').textContent=s.vin<4.5?'USB':s.vin.toFixed(1)+' V';
   $('mode').textContent=s.personality?(s.motionLeft>=0?'Motion':'Personality'):(s.motionInput&&s.motionMode?'Watching':'Manual');
+  domeGauge(s);
   $('dome').textContent=s.servoType===2?(s.spin===0?'Stopped':(s.spin>0?'Right ':'Left ')+Math.abs(s.spin)+'%'):s.dome.toFixed(0)+'°';
   $('vol').textContent=s.muted?'Muted':s.volLevel+' / 10';
   sideStat(s);
@@ -1100,7 +1096,6 @@ function applyServoType(){
  sgList();
  document.querySelectorAll('.pos').forEach(e=>e.hidden=cr);
  document.querySelectorAll('.cr').forEach(e=>e.hidden=!cr);
- document.querySelector('.dpad').classList.toggle('crm',cr);   // continuous: the spin slider gets its own row
  const r=$('deg'),max=t===0?180:t===3?360:270;r.max=max;if(+r.value>max){r.value=max;$('degOut').textContent=max+'°'}
 }
 function field(d){

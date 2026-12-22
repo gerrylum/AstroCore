@@ -168,6 +168,7 @@ static bool ch5SuppressUntilIdle = false;   // after a volume combo, ignore CH5 
 static int currentDeg = 135, targetDeg = 135;
 static float currentDegF = 135.0f, servoVelDps = 0.0f;
 static float moveMaxVelDps = 60.0f, moveAccelDps2 = 180.0f;
+static float sliderVelDps = 0.0f;           // positional servo: speed the app's dome slider asks for (0 = not in use)
 static int lastRandomizedTargetDeg = 135;
 static unsigned long lastServoUpdateMs = 0;
 static bool centerCommandActive = false;   // a commanded move (center / web go-to) runs until it arrives
@@ -269,6 +270,7 @@ static void updateServoMotion() {
   lastServoUpdateMs = now;
 
   randomizeMoveParamsIfNewTarget();
+  if (sliderVelDps > 0.0f) moveMaxVelDps = sliderVelDps;   // the slider sets the speed while it's held
   float diff = (float)targetDeg - currentDegF;
   if (fabsf(diff) < 0.5f) {
     currentDegF = (float)targetDeg;
@@ -886,12 +888,11 @@ static void runCommand(const Cmd &c) {
       webHoldFrac = 1.0f;
       webHoldUntilMs = millis() + WEB_HOLD_TIMEOUT_MS;
       break;
-    case CMD_DOME_SPIN_HOLD:                     // continuous servo slider: a = -100..100 % of the spin speed, 0 = release; resent while held
+    case CMD_DOME_SPIN_HOLD:                     // the app's dome slider: a = -100..100 % (continuous: of the spin speed; positional: of the top speed), 0 = release; resent while held
       if (c.a == 0) { webHoldDir = 0; break; }
-      if (!servoContinuous()) break;             // the slider only shows for a continuous servo
       if (animP) animEnd("stopped");
       if (personalityMode) setPersonality(false, false, "dome slider in the app");
-      crTestActive = false;
+      crTestActive = false; centerCommandActive = false;
       webHoldDir = c.a < 0 ? -1 : 1;
       webHoldFrac = clampInt(abs(c.a), 0, 100) / 100.0f;
       webHoldUntilMs = millis() + WEB_HOLD_TIMEOUT_MS;
@@ -1105,6 +1106,7 @@ void controlLoop() {
   }
 
   // ---- dome ----
+  sliderVelDps = 0.0f;                          // set again below only while the app slider drives a positional dome
   bool animOn = animUpdate(now);                // an animation drives the dome like an app command
   if ((!personalityMode || animOn) && servoContinuous()) {
     // Hold CH5 = spin that way, release = ramp to a stop (signal loss releases too).
@@ -1120,6 +1122,8 @@ void controlLoop() {
     int dir = ch5MoveDir != 0 ? ch5MoveDir : webHoldDir;
     if (dir != 0 && animP) animEnd("taken over");
     if (dir != 0) centerCommandActive = false;
+    // The app slider turns the dome toward the endpoint at a share of the top speed; CH5 and the old hold buttons use the normal speed
+    sliderVelDps = (ch5MoveDir == 0 && webHoldDir != 0 && webHoldFrac < 1.0f) ? max(5.0f, S.maxVelDps * webHoldFrac) : 0.0f;
     if (pwmCh5 < 0 && S.failsafe == FS_CENTER && !failsafeFired && ch5LastValidMs && (now - ch5LastValidMs) > FAILSAFE_MS) {
       failsafeFired = true;
       centerCommandActive = true;

@@ -1,4 +1,4 @@
-# AstroCore Pro v2 firmware 1.0
+# AstroCore Pro v2 firmware 1.0.1
 
 Firmware for the AstroCore Pro v2 board (ESP32-S3). It keeps the v1.8 controls and personality behavior, and uses the new board's hardware:
 
@@ -12,7 +12,7 @@ Firmware for the AstroCore Pro v2 board (ESP32-S3). It keeps the v1.8 controls a
 - **Saved settings survive firmware updates.**
 - **Favorite sounds:** name any MP3 on the card and play it with one tap on the Wi-Fi page.
 - **Custom animations:** build your own routines from blocks (dome moves, sounds, waits, repeats, OUT2/OUT3) and play them from the app or in personality mode.
-- **No remote needed:** everything the transmitter does is on the Wi-Fi page's Remote card, including holding the dome left/right.
+- **No remote needed:** everything the transmitter does is on the Wi-Fi page's Remote card, including turning the dome with a speed slider.
 - **Motion sensor mode:** motion starts personality mode.
 - **Volume up / down / mute** (10 levels) on the page and the transmitter, and **any MP3** as the startup and mode-change sounds.
 - **Manage the SD card from your phone:** upload, rename and delete sounds without taking the card out.
@@ -20,14 +20,14 @@ Firmware for the AstroCore Pro v2 board (ESP32-S3). It keeps the v1.8 controls a
 
 ## 1. First-time setup (once, over USB)
 
-A brand-new board has nothing on it, so the first install is over USB and needs the **full install image**, `AstroCore_Pro_v2_1.0_full_install.bin`. It holds the startup loader, partition table and firmware together. After that, update with `firmware.bin` from the SD card or the Wi-Fi page (section 9). Those updates keep your settings; a USB full install resets them.
+A brand-new board has nothing on it, so the first install is over USB and needs the **full install image**, `AstroCore_Pro_v2_1.0.1_full_install.bin`. It holds the startup loader, partition table and firmware together. After that, update with `firmware.bin` from the SD card or the Wi-Fi page (section 9). Those updates keep your settings; a USB full install resets them.
 
 **Put the board in install mode:** connect it to the computer with a USB-C data cable (USB power alone is fine; the servo rail stays off). Hold **BOOT**, tap **RST**, then release **BOOT**. The computer sees a new serial port, usually called "USB JTAG/serial debug unit".
 
 **Option A: browser, nothing to install (easiest).** Use Chrome or Edge on a computer; phones and Safari can't do this.
 1. Open **https://espressif.github.io/esptool-js/**.
 2. Press **Connect** and pick the board's port. The page should report an ESP32-S3. (If connecting or flashing fails, pick a lower baud rate such as 115200 and try again.)
-3. In the row for the file, set the flash address to **0x0** (it may start at another value) and choose `AstroCore_Pro_v2_1.0_full_install.bin`.
+3. In the row for the file, set the flash address to **0x0** (it may start at another value) and choose `AstroCore_Pro_v2_1.0.1_full_install.bin`.
 4. Press **Program** and wait for it to finish (well under a minute).
 5. Press **Disconnect**, then tap **RST** on the board to start the new firmware.
 
@@ -46,7 +46,7 @@ No extra libraries are needed. The MP3 decoder (minimp3, public domain) is inclu
 
 **Check it's running:** open a serial monitor at 115200 baud (Arduino IDE's Serial Monitor, or the **Console** tab of the browser flasher). Tap **RST** and the startup log appears. Type `status` for a summary. The board's Wi-Fi, **AstroCore-XXXX**, comes up straight away (section 7).
 
-**Command line (optional):** `esptool --chip esp32s3 write-flash 0x0 AstroCore_Pro_v2_1.0_full_install.bin` (older esptool versions spell it `write_flash`).
+**Command line (optional):** `esptool --chip esp32s3 write-flash 0x0 AstroCore_Pro_v2_1.0.1_full_install.bin` (older esptool versions spell it `write_flash`).
 
 ## 2. SD card
 
@@ -119,7 +119,7 @@ The **Remote** card on the Wi-Fi page does everything the transmitter does, so a
 
 | Transmitter | Remote card |
 |---|---|
-| CH5 hold left/right | Hold **◀** or **▶**. Release to stop. With a **continuous rotation servo**, a slider replaces them: slide left or right to spin the dome, and the further from the middle, the faster (all the way = the **Spin speed** setting). Let go and it springs back and the dome stops; a small dead zone in the middle ignores a wobbly finger. Either way, if the phone loses its connection while you're holding, the dome stops on its own within a second |
+| CH5 hold left/right | The **dome slider**: slide left or right to turn the dome, and the further from the middle, the faster. All the way is the **Top speed** setting (positional servos) or the **Spin speed** setting (continuous servos). Let go and it springs back and the dome stops where it is; a small dead zone in the middle ignores a wobbly finger. If the phone loses its connection, or you switch apps, while you're sliding, the dome stops on its own. With a positional servo, a small gauge under the slider shows where the dome is (for example *Dome at 162° (0–270°)*) |
 | CH5 double click | **Center** (180°/270° servos) |
 | — | **Random move**: one dome move to a random spot within the personality roaming range, at a random speed (40–100 % of top speed). With a continuous servo, one random spin using the personality spin settings. App only |
 | CH3 double click | **Personality mode**. After a tap the button rests for 1.5 seconds (it dims), so an accidental double tap can't switch the mode straight back |
@@ -179,7 +179,7 @@ The page has a dark "service panel" look. The small LED strip in the top corner 
 
 The page shows:
 - **Status:** live battery voltage, mode, dome angle (or spin speed for a continuous servo) and volume, plus a bar for each receiver channel.
-- **Remote:** dome left/right (hold; a speed slider for a continuous servo), center, random move, personality mode, motion sensor mode, random and stop sound, volume down, up and mute (see section 5).
+- **Remote:** the dome slider (left/right, further = faster), center, random move, personality mode, motion sensor mode, random and stop sound, volume down, up and mute (see section 5).
 - **Animations:** your own routines, one button each; tap to play (see below).
 - **Favorite sounds:** one button per favorite; tap to play (see below).
 - **Sound files:** everything on the SD card, with upload, rename and delete (see below).
@@ -286,7 +286,7 @@ Saved settings are kept through firmware updates. A setting added by a newer fir
 
 ## 9. Updating firmware later
 
-The **Firmware** card shows the version this droid runs and its release date, for example *firmware 1.0, released Dec 21, 2026*.
+The **Firmware** card shows the version this droid runs and its release date, for example *firmware 1.0.1, released Dec 22, 2026*.
 
 **The easy way: Check for updates.** With the droid connected to your home Wi-Fi (section 7), open the **Firmware** card and press **Check for updates**. The board asks GitHub for the latest release:
 - **Up to date:** nothing to do.

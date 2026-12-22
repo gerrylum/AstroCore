@@ -1,4 +1,4 @@
-# AstroCore Pro v2 firmware 1.0.1
+# AstroCore Pro v2 firmware 1.0.2
 
 Firmware for the AstroCore Pro v2 board (ESP32-S3). It keeps the v1.8 controls and personality behavior, and uses the new board's hardware:
 
@@ -20,14 +20,14 @@ Firmware for the AstroCore Pro v2 board (ESP32-S3). It keeps the v1.8 controls a
 
 ## 1. First-time setup (once, over USB)
 
-A brand-new board has nothing on it, so the first install is over USB and needs the **full install image**, `AstroCore_Pro_v2_1.0.1_full_install.bin`. It holds the startup loader, partition table and firmware together. After that, update with `firmware.bin` from the SD card or the Wi-Fi page (section 9). Those updates keep your settings; a USB full install resets them.
+A brand-new board has nothing on it, so the first install is over USB and needs the **full install image**, `AstroCore_Pro_v2_1.0.2_full_install.bin`. It holds the startup loader, partition table and firmware together. After that, update with `firmware.bin` from the SD card or the Wi-Fi page (section 9). Those updates keep your settings; a USB full install resets them.
 
 **Put the board in install mode:** connect it to the computer with a USB-C data cable (USB power alone is fine; the servo rail stays off). Hold **BOOT**, tap **RST**, then release **BOOT**. The computer sees a new serial port, usually called "USB JTAG/serial debug unit".
 
 **Option A: browser, nothing to install (easiest).** Use Chrome or Edge on a computer; phones and Safari can't do this.
 1. Open **https://espressif.github.io/esptool-js/**.
 2. Press **Connect** and pick the board's port. The page should report an ESP32-S3. (If connecting or flashing fails, pick a lower baud rate such as 115200 and try again.)
-3. In the row for the file, set the flash address to **0x0** (it may start at another value) and choose `AstroCore_Pro_v2_1.0.1_full_install.bin`.
+3. In the row for the file, set the flash address to **0x0** (it may start at another value) and choose `AstroCore_Pro_v2_1.0.2_full_install.bin`.
 4. Press **Program** and wait for it to finish (well under a minute).
 5. Press **Disconnect**, then tap **RST** on the board to start the new firmware.
 
@@ -46,7 +46,7 @@ No extra libraries are needed. The MP3 decoder (minimp3, public domain) is inclu
 
 **Check it's running:** open a serial monitor at 115200 baud (Arduino IDE's Serial Monitor, or the **Console** tab of the browser flasher). Tap **RST** and the startup log appears. Type `status` for a summary. The board's Wi-Fi, **AstroCore-XXXX**, comes up straight away (section 7).
 
-**Command line (optional):** `esptool --chip esp32s3 write-flash 0x0 AstroCore_Pro_v2_1.0.1_full_install.bin` (older esptool versions spell it `write_flash`).
+**Command line (optional):** `esptool --chip esp32s3 write-flash 0x0 AstroCore_Pro_v2_1.0.2_full_install.bin` (older esptool versions spell it `write_flash`).
 
 ## 2. SD card
 
@@ -286,11 +286,12 @@ Saved settings are kept through firmware updates. A setting added by a newer fir
 
 ## 9. Updating firmware later
 
-The **Firmware** card shows the version this droid runs and its release date, for example *firmware 1.0.1, released Dec 22, 2026*.
+The **Firmware** card shows the version this droid runs and its release date, for example *firmware 1.0.2, released Dec 22, 2026*.
 
 **The easy way: Check for updates.** With the droid connected to your home Wi-Fi (section 7), open the **Firmware** card and press **Check for updates**. The board asks GitHub for the latest release:
 - **Up to date:** nothing to do.
 - **Version X is available:** its release date and release notes are shown. Press **Install version X** and confirm. The board downloads the update itself (about 1.3 MB), installs it, and restarts, which takes about a minute. Keep it powered on. The dome and remote keep working until the restart, settings are kept, and the page reconnects by itself when the board is back.
+- **Couldn't check for updates** or **Update failed:** the message names the server it couldn't reach. The Diagnostics card's log has the details: the secure connection's error and the free memory at that moment. Nothing is changed when a download fails; try again, and if it keeps failing, download `firmware.bin` from the Releases page and install it from the Firmware card instead.
 - If something goes wrong (no internet, the download stops), you're told why and nothing is changed. Press **Try again**.
 
 Only full releases are offered, never test (pre-release) versions. The button needs home Wi-Fi because the droid's own network has no internet. USB: `update` checks, `update status` shows the result, `update install` installs.

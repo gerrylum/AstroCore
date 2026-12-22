@@ -112,7 +112,30 @@ int cmpVer(const int a[4], const int b[4]) {
   return 0;
 }
 
+// What went wrong on a secure connection, in words: which server, the TLS library's reason, and free memory.
+String tlsWhy(NetworkClientSecure &c, const String &host) {
+  char buf[120] = {0};
+  int e = c.lastError(buf, sizeof buf);
+  String w = "server " + host;
+  if (e) w += ", " + String(buf) + " (" + String(e) + ")";
+  w += ", free memory " + String(ESP.getFreeHeap()) + " / largest block " + String(ESP.getMaxAllocHeap());
+  return w;
+}
+String hostOf(const String &u) {
+  int a = u.indexOf("://"); a = a < 0 ? 0 : a + 3;
+  int b = u.indexOf('/', a);
+  return u.substring(a, b < 0 ? u.length() : b);
+}
+
+void doCheckOnce(bool *retry);
 void doCheck() {
+  bool retry = false;
+  doCheckOnce(&retry);
+  if (retry) { logf("Update: trying the check once more"); delay(1500); doCheckOnce(&retry); }
+}
+
+void doCheckOnce(bool *retry) {
+  *retry = false;
   NetworkClientSecure c;
   c.setCACert(ROOT_CERTS);
   c.setHandshakeTimeout(20);
@@ -122,7 +145,10 @@ void doCheck() {
   if (!h.begin(c, API_URL)) { setErr("Couldn't start the connection."); return; }
   h.addHeader("Accept", "application/vnd.github+json");
   int code = h.GET();
-  if (code < 0) { h.end(); setErr("Couldn't reach GitHub (" + HTTPClient::errorToString(code) + "). Check that your home Wi-Fi has internet."); return; }
+  if (code < 0) {
+    logf("Update: check failed: %s, %s", HTTPClient::errorToString(code).c_str(), tlsWhy(c, "api.github.com").c_str());
+    h.end(); setErr("Couldn't reach GitHub (" + HTTPClient::errorToString(code) + "). Check that your home Wi-Fi has internet."); return;
+  }
   if (code == 404) { h.end(); setErr("No release found. The firmware repository may be private, or nothing has been released yet."); return; }
   if (code == 403 || code == 429) { h.end(); setErr("GitHub is limiting requests from your network. Try again in an hour."); return; }
   if (code != 200) { h.end(); setErr("GitHub answered with error " + String(code) + "."); return; }
@@ -130,6 +156,7 @@ void doCheck() {
   if (len > (int)MAX_REPLY) { h.end(); setErr("GitHub's reply was too big."); return; }
   String body = h.getString();
   h.end();
+  if (!body.length() && !*retry) { logf("Update: GitHub's reply was empty"); *retry = true; return; }   // happens now and then; one retry
   if (!body.length() || body.length() > MAX_REPLY) { setErr("GitHub's reply was empty or too big."); return; }
 
   String tag, n, u, a;
@@ -173,14 +200,42 @@ void doInstall() {
   audio::stop();
   pct = 0;
   logf("Update: downloading %s", u.c_str());
-  NetworkClientSecure c;
+  // GitHub answers the download link with a redirect to its file server. Ask for that address first, on its own
+  // connection, then download from the file server on a completely fresh one: letting one connection follow the
+  // redirect to a different server failed on real boards ("connection refused").
+  String from = u;
+  {
+    NetworkClientSecure c0;
+    c0.setCACert(ROOT_CERTS);
+    c0.setHandshakeTimeout(20);
+    HTTPClient h;
+    h.setTimeout(15000);
+    h.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
+    h.setUserAgent("AstroCore/" AC_FW_VERSION);
+    const char *keep[] = {"Location"};
+    h.collectHeaders(keep, 1);
+    if (!h.begin(c0, from)) { setErr("Couldn't start the download."); return; }
+    int code = h.sendRequest("HEAD");
+    if (code < 0) {
+      String why = tlsWhy(c0, hostOf(from));
+      logf("Update: couldn't reach %s: %s, %s", hostOf(from).c_str(), HTTPClient::errorToString(code).c_str(), why.c_str());
+      h.end(); setErr("Couldn't reach " + hostOf(from) + " (" + HTTPClient::errorToString(code) + "). Nothing was changed; try again."); return;
+    }
+    String loc = h.header("Location");
+    h.end();
+    if (code >= 300 && code < 400 && loc.startsWith("https://")) {
+      logf("Update: GitHub sent the download to %s", hostOf(loc).c_str());
+      from = loc;
+    } else if (code != 200) { setErr("GitHub answered the download with error " + String(code) + ". Nothing was changed; try again."); return; }
+  }
+  NetworkClientSecure c;                       // fresh connection for the file server
   c.setCACert(ROOT_CERTS);
   c.setHandshakeTimeout(20);
   HTTPUpdate hu(20000);
   hu.rebootOnUpdate(false);
-  hu.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);   // GitHub sends downloads to its file servers
+  hu.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);   // in case the file server redirects again
   hu.onProgress([](int cur, int total) { if (total > 0) pct = (int)((int64_t)cur * 100 / total); });
-  t_httpUpdate_return r = hu.update(c, u, AC_FW_VERSION);
+  t_httpUpdate_return r = hu.update(c, from, AC_FW_VERSION);
   if (r == HTTP_UPDATE_OK) {
     pct = 100;
     state = S_DONE;
@@ -193,7 +248,10 @@ void doInstall() {
   int code = hu.getLastError();
   if (code == HTTP_UE_TOO_LESS_SPACE) e = "The new firmware is too big for this board's flash layout. Install it over USB instead.";
   else if (code == HTTP_UE_BIN_VERIFY_HEADER_FAILED || code == HTTP_UE_BIN_FOR_WRONG_FLASH) e = "The downloaded file isn't valid firmware for this board. Nothing was changed.";
-  else e = "The download or install failed (" + e + "). Nothing was changed; try again.";
+  else {
+    logf("Update: download from %s failed: %s, %s", hostOf(from).c_str(), e.c_str(), tlsWhy(c, hostOf(from)).c_str());
+    e = "The download from " + hostOf(from) + " failed (" + e + "). Nothing was changed; try again.";
+  }
   setErr(e);
 }
 

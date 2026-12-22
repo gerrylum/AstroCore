@@ -29,6 +29,7 @@ void acSetup() {
 
   bool stored = settingsLoad();
   logf("Settings: %s", stored ? "loaded from flash" : "defaults");
+  if (updater::bootJobPending()) updater::runBootJob();   // update mode: nothing else starts; restarts when done
 
   storage::begin();                              // SD card
   settingsImportFromSd();

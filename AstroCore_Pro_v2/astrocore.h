@@ -292,6 +292,10 @@ bool startCheck(String *why);         // runs in the background; see statusJson(
 bool startInstall(String *why);       // after a check found a newer version; restarts when done
 bool busy();                          // checking, downloading or about to restart
 const char *phase();                  // the step the update job is on ("idle" when none), for the web watchdog
+bool bootJobPending();                // this start should be update mode (set by startCheck/startInstall)
+void runBootJob();                    // update mode: home Wi-Fi + the job, then restarts (never returns)
+void tick(unsigned long now);         // control loop: restarts into update mode when a job was asked for
+bool quietBoot();                     // this start follows update mode: skip the startup sound
 String statusJson();
 }  // namespace updater
 

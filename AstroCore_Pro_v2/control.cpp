@@ -1030,7 +1030,8 @@ void controlBegin() {
   scheduleNextPersonalityMove();
   scheduleNextPersonalitySound(millis());
 
-  if (storage::soundsOk() && S.startupSoundFile[0]) audio::playFile(S.startupSoundFile);
+  if (updater::quietBoot()) logf("Back from update mode: no startup sound");
+  else if (storage::soundsOk() && S.startupSoundFile[0]) audio::playFile(S.startupSoundFile);
   if (S.startInPersonality) setPersonality(true, false, "start-up setting");
   applyMotionInput();
   motionMode = S.motionModeAtStart != 0;
@@ -1042,6 +1043,7 @@ void controlLoop() {
   unsigned long now = millis();
   diag::tick(now);
   web::watchdog(now);
+  updater::tick(now);
 
   Cmd c;
   while (cmdQ && xQueueReceive(cmdQ, &c, 0) == pdTRUE) runCommand(c);

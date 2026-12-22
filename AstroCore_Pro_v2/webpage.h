@@ -1240,10 +1240,10 @@ function updShow(){
  const cur=`This droid runs firmware <b>${esc(U.current||S.fw||'–')}</b>`+(cd?`, released <b>${esc(cd)}</b>`:'');
  let h=`<div class="hst"><span>${cur}</span></div>`;
  const st=U.state;
- if(st==='checking')h=`<div class="hst"><span class="spin" aria-hidden="true"></span><span>Checking for updates…</span></div>`;
+ if(st==='checking')h=`<div class="hst"><span class="spin" aria-hidden="true"></span><span>Checking for updates…</span></div><p class="note">The droid restarts briefly into update mode, to make room for the secure connection to GitHub, then restarts normally. This page reconnects by itself in about half a minute.</p>`;
  else if(st==='uptodate')h=`<div class="hst ok"><span>Up to date</span></div><p class="note">${cur.replace('This droid runs','You have')}. It's the latest version.</p>`;
  else if(st==='available')h=`<div class="hst ok"><span>Version <b>${esc(U.latest)}</b> is available</span></div><p class="note">${ld?'Released '+esc(ld)+'. ':''}You have ${esc(U.current)}${cd?', released '+esc(cd):''}.${U.size?' Download '+(U.size/1048576).toFixed(1)+' MB.':''}</p>${U.notes?`<div class="updnotes">${esc(U.notes)}</div>`:''}`;
- else if(st==='installing')h=`<div class="hst"><span class="spin" aria-hidden="true"></span><span>Installing version <b>${esc(U.latest)}</b>… ${U.pct}%</span></div><progress value="${U.pct}" max="100"></progress><p class="note">Keep the droid powered on. It restarts by itself when it's done, in about a minute. The dome and remote keep working until then.</p>`;
+ else if(st==='installing')h=`<div class="hst"><span class="spin" aria-hidden="true"></span><span>Installing version <b>${esc(U.latest)}</b>…</span></div><p class="note">The droid restarts into update mode, downloads the new firmware and restarts on it. That takes about a minute; keep it powered on. This page reconnects and reloads by itself.</p>`;
  else if(st==='done')h=`<div class="hst ok"><span>Installed. Restarting…</span></div><p class="note">This page reconnects by itself. If your phone was on the droid's own network, rejoin it if it doesn't reconnect.</p>`;
  else if(st==='failed')h=`<div class="hst warn"><span>${updAct==='install'?'Update failed':'Couldn\'t check for updates'}</span></div><p class="note">${esc(U.error)}</p>`;
  if(U.online===false&&st!=='installing'&&st!=='done')h+=`<p class="note">Updates download through your home Wi-Fi. Connect the droid to it in the <a href="#homeCard">Home Wi-Fi</a> card first.</p>`;
@@ -1260,11 +1260,11 @@ async function updCheck(){
  U.state='checking';updShow();updLoad();
 }
 async function updInstall(){
- if(!confirmBox('Install version '+U.latest+'? The droid downloads it and restarts, which takes about a minute. Your settings are kept.'))return;
+ if(!confirmBox('Install version '+U.latest+'? The droid restarts into update mode, downloads it and restarts on it, which takes about a minute. Your settings are kept.'))return;
  updAct='install';
  const r=await post('/api/fwupdate/install').catch(()=>({ok:false}));
  if(!r.ok){toast(r.error||'Could not start the update');return}
- U.state='installing';U.pct=0;updShow();updLoad();
+ U.state='installing';U.pct=0;updShow();updLoad();updAwait(U.latest);
 }
 // After the restart: wait until the board answers with the new version.
 function updAwait(want){
@@ -1272,6 +1272,7 @@ function updAwait(want){
  const tick=async()=>{
   try{const s=await (await fetch('/api/status',{cache:'no-store'})).json();
    if(s.fw&&s.fw!==U.current){toast('Updated to firmware '+s.fw);setTimeout(()=>location.reload(),1500);return}}catch(e){}
+  if(U.state==='failed')return;       // came back on the old version: the update card says why
   if(Date.now()-t0<180000)setTimeout(tick,2000);else toast('The droid hasn\'t come back yet. Reload the page in a minute.');
  };
  setTimeout(tick,6000);

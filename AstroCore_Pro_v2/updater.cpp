@@ -7,9 +7,15 @@
 // number higher than AC_FW_VERSION (v1.1, 1.0.1, ...), and it must have an asset
 // named exactly "firmware.bin".
 //
-// Each job runs in its own short-lived task, so the web page and the dome keep
-// working while the board talks to GitHub.
+// Update mode: a secure connection needs ~45-70 KB in one piece, and with both Wi-Fi networks, the web server,
+// sound and the SD card running the board has well under that (no PSRAM). So "Check for updates" and "Install"
+// save the job in RTC memory and restart the board; the next start runs only home Wi-Fi and the job
+// (runBootJob), saves the result in flash, and restarts normally. The job is cleared before it runs, so a
+// problem in update mode always leads back to a normal start. Neither restart plays the startup sound.
 #include "astrocore.h"
+#include <WiFi.h>
+#include <Preferences.h>
+#include <esp_attr.h>
 #include <NetworkClientSecure.h>
 #include <HTTPClient.h>
 #include <HTTPUpdate.h>
@@ -33,6 +39,45 @@ SemaphoreHandle_t mtx;                       // guards the strings below
 volatile const char *step = "idle";         // what the job is doing right now (shown if the web watchdog fires)
 String latest, latestDate, notes, url, err;
 uint32_t binSize = 0;
+bool inUpdateMode = false;                   // this start is update mode: nothing else is running
+unsigned long restartAtMs = 0;               // normal mode: restart into update mode at this time
+
+// Survives a software restart, not a power cut. magic says the rest is valid.
+struct BootJob { uint32_t magic; uint8_t job; uint8_t quiet; };
+const uint32_t JOB_MAGIC = 0x55504A42, QUIET_MAGIC = 0x51554954;
+RTC_NOINIT_ATTR BootJob bootJob;
+bool quietThisBoot = false;
+
+// The result of an update-mode job, kept in flash for the next normal start to show.
+void saveResult() {
+  Preferences p;
+  if (!p.begin("upd", false)) return;
+  p.putUChar("st", (uint8_t)state);
+  p.putString("lat", latest); p.putString("ld", latestDate); p.putString("notes", notes);
+  p.putString("url", url); p.putUInt("size", binSize); p.putString("err", err);
+  p.end();
+}
+void loadResult() {
+  Preferences p;
+  if (!p.begin("upd", false)) return;
+  if (p.isKey("st")) {
+    state = (State)p.getUChar("st", S_IDLE);
+    latest = p.getString("lat", ""); latestDate = p.getString("ld", ""); notes = p.getString("notes", "");
+    url = p.getString("url", ""); binSize = p.getUInt("size", 0); err = p.getString("err", "");
+    checkedAtMs = millis();
+    if (state == S_CHECKING || state == S_INSTALLING || state == S_DONE) { state = S_FAILED; err = "The update was interrupted. Nothing was changed; try again."; }
+    p.clear();                                 // shown once, on this start
+  }
+  p.end();
+}
+void leaveUpdateMode(const char *why) {
+  saveResult();
+  bootJob.magic = QUIET_MAGIC; bootJob.quiet = 1;
+  diag::noteRestart(why);
+  logf("Update mode: done, restarting normally");
+  delay(200);
+  ESP.restart();
+}
 
 String jsonEscape(const String &s) {
   String o = "\"";
@@ -227,7 +272,7 @@ void doCheckOnce(bool *retry) {
 void doInstall() {
   String u;
   xSemaphoreTake(mtx, portMAX_DELAY); u = url; xSemaphoreGive(mtx);
-  audio::stop();
+  if (!inUpdateMode) audio::stop();           // in update mode sound was never started
   pct = 0;
   logf("Update: downloading %s", u.c_str());
   // GitHub answers the download link with a redirect to its file server. Ask for that address first, on its own
@@ -280,6 +325,11 @@ void doInstall() {
     pct = 100;
     state = S_DONE;
     logf("Update: installed, restarting");
+    if (inUpdateMode) {                        // the new firmware shows "up to date" and starts quietly
+      xSemaphoreTake(mtx, portMAX_DELAY); err = ""; xSemaphoreGive(mtx);
+      state = S_UPTODATE;
+      leaveUpdateMode("update installed from GitHub");
+    }
     diag::noteRestart("update installed from GitHub");
     delay(2500);                               // let the page see "restarting"
     ESP.restart();
@@ -309,24 +359,67 @@ bool start(int job, String *why) {
   if (running) { if (why) *why = "Already busy with an update."; return false; }
   if (web::uploadBusy()) { if (why) *why = "Wait until the file upload has finished."; return false; }
   if (!web::homeIp().length()) { if (why) *why = "Connect the droid to your home Wi-Fi first. It downloads updates through it."; return false; }
-  running = true;
+  if (restartAtMs) { if (why) *why = "Already restarting into update mode."; return false; }
   state = job == 1 ? S_CHECKING : S_INSTALLING;
-  // TLS needs a big stack. Core 0 at idle priority, like the web task: a slow
-  // handshake or download must never starve the idle task (task watchdog).
-  if (xTaskCreatePinnedToCore(jobTask, "update", 12288, (void *)(intptr_t)job, tskIDLE_PRIORITY, nullptr, 0) != pdPASS) {
-    running = false;
-    setErr("Not enough memory to start.");
-    if (why) *why = err;
-    return false;
-  }
+  xSemaphoreTake(mtx, portMAX_DELAY); err = ""; xSemaphoreGive(mtx);
+  bootJob.magic = JOB_MAGIC; bootJob.job = (uint8_t)job;
+  diag::noteRestart(job == 1 ? "update mode: check for updates" : "update mode: install the update");
+  logf("Update: restarting into update mode to %s", job == 1 ? "check for updates" : "install the update");
+  restartAtMs = millis() + 1500;               // time for the page to get its answer
   return true;
 }
 
 }  // namespace
 
-void begin() { mtx = xSemaphoreCreateMutex(); }
+void begin() {
+  if (!mtx) mtx = xSemaphoreCreateMutex();
+  loadResult();
+}
 
-bool busy() { return running || state == S_INSTALLING || state == S_DONE; }
+bool quietBoot() {
+  if (bootJob.magic == QUIET_MAGIC && bootJob.quiet) { bootJob.magic = 0; quietThisBoot = true; }
+  return quietThisBoot;
+}
+
+bool bootJobPending() { return bootJob.magic == JOB_MAGIC && (bootJob.job == 1 || bootJob.job == 2); }
+
+void tick(unsigned long now) {
+  if (restartAtMs && (long)(now - restartAtMs) >= 0) { restartAtMs = 0; ESP.restart(); }
+}
+
+void runBootJob() {
+  int job = bootJob.job;
+  bootJob.magic = 0;                           // cleared first: a crash in update mode leads to a normal start
+  inUpdateMode = true;
+  if (!mtx) mtx = xSemaphoreCreateMutex();
+  pinMode(pins::LED, OUTPUT);
+  logf("Update mode: %s. Only home Wi-Fi and the update are running.", job == 2 ? "installing the update" : "checking for updates");
+  state = job == 2 ? S_INSTALLING : S_CHECKING;
+  if (!S.homeSsid[0]) { setErr("Connect the droid to your home Wi-Fi first. It downloads updates through it."); leaveUpdateMode("update mode: no home Wi-Fi"); }
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(S.homeSsid, S.homePass[0] ? S.homePass : nullptr);
+  unsigned long t0 = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) { digitalWrite(pins::LED, (millis() / 250) % 2); delay(50); }
+  if (WiFi.status() != WL_CONNECTED) {
+    setErr(String("In update mode the droid couldn't join ") + S.homeSsid + ". Nothing was changed; try again.");
+    leaveUpdateMode("update mode: couldn't join home Wi-Fi");
+  }
+  logf("Update mode: on %s, free memory %lu, largest block %lu", S.homeSsid, (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMaxAllocHeap());
+  // The job in its own task (TLS wants a big stack), at idle priority on core 0 so a long handshake never starves
+  // the idle task the task watchdog watches; this start just blinks the LED until it's done.
+  running = true;
+  if (xTaskCreatePinnedToCore(jobTask, "update", 16384, (void *)(intptr_t)1, tskIDLE_PRIORITY, nullptr, 0) != pdPASS) { running = false; setErr("Couldn't start the update."); }
+  while (running) { digitalWrite(pins::LED, (millis() / 120) % 2); delay(50); }
+  if (job == 2 && state == S_AVAILABLE) {     // still newer: install it (restarts into the new firmware on success)
+    state = S_INSTALLING;
+    running = true;
+    if (xTaskCreatePinnedToCore(jobTask, "update", 16384, (void *)(intptr_t)2, tskIDLE_PRIORITY, nullptr, 0) != pdPASS) { running = false; setErr("Couldn't start the update."); }
+    while (running) { digitalWrite(pins::LED, (millis() / 60) % 2); delay(50); }
+  }
+  leaveUpdateMode(job == 2 ? "update mode: install finished" : "update mode: check finished");
+}
+
+bool busy() { return running || restartAtMs || state == S_INSTALLING || state == S_DONE; }
 const char *phase() { return (const char *)step; }
 
 bool startCheck(String *why) { return start(1, why); }

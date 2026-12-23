@@ -177,7 +177,7 @@ The **Remote** screen shows Status, Remote, Animations and Favorite sounds toget
 
 At the bottom of the menu, **Stop everything** stops at once: any sound, any animation, personality mode, motion sensor mode, and the dome (it stays where it is).
 
-The page has a dark "service panel" look. The small LED strip in the top corner is a logic display: it twinkles while personality mode is on and shows a dim steady pattern otherwise.
+The page has a dark "service panel" look. The small LED strip in the top corner is a logic display: it twinkles while personality mode is on, sends a slow ping out from the center while motion sensor mode is watching for motion (with a quick white flash when motion wakes the droid), and shows a dim steady pattern otherwise. With reduced motion turned on in your phone's settings, the watching pattern holds still.
 
 The page shows:
 - **Status:** live battery voltage, mode, dome angle (or spin speed for a continuous servo) and volume, plus a bar for each receiver channel.

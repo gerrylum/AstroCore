@@ -28,6 +28,7 @@ h1{font:700 19px/1.2 var(--mono);letter-spacing:.01em;margin:0}
 .logic i.w{background:#E6EEFF;box-shadow:0 0 6px rgba(230,238,255,.7)}
 .logic i.r{background:#FF4D5A;box-shadow:0 0 6px rgba(255,77,90,.8)}
 .logic i.d{background:#24427A}
+.logic i.f{background:#1E3563}
 main{max-width:880px;margin:auto;padding:0 16px 40px;display:grid;gap:16px}
 .card{position:relative;background:linear-gradient(180deg,var(--panel),var(--panel-lo));border:1px solid var(--seam);border-radius:6px;padding:16px 18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 2px 0 rgba(0,0,0,.35)}
 .card::after{content:"";position:absolute;inset:4px;border:1px solid rgba(160,190,240,.05);border-radius:3px;pointer-events:none}
@@ -277,7 +278,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  #stopAll .lg{display:inline}
 }
 </style></head><body>
-<header><div class="title"><h1>AstroCore Pro v2</h1><span class="ver" id="ver"></span></div><div class="logic" id="logic" title="Logic display: twinkles in personality mode" aria-hidden="true"></div></header>
+<header><div class="title"><h1>AstroCore Pro v2</h1><span class="ver" id="ver"></span></div><div class="logic" id="logic" title="Logic display: twinkles in personality mode, pings while watching for motion" aria-hidden="true"></div></header>
 <nav id="side" aria-label="Sections">
  <div id="sbBrand"></div>
  <div class="sbs" aria-label="Droid status"><span>Battery</span><b id="sbBat">–</b><span>Mode</span><b id="sbMode">–</b><span>Volume</span><b id="sbVol">–</b><span>Home Wi-Fi</span><b id="sbWifi">–</b></div>
@@ -727,16 +728,26 @@ function pick(p){
  if(!f.name.trim()){const n=base(p).replace(/\.mp3$/i,'');f.name=(n.replace(/^[0-9]+[\s._-]*/,'')||n).slice(0,32)}
  closePicker();renderRows();
 }
-// ---- logic display: twinkles in personality mode, steady pattern otherwise ----
+// ---- logic display: twinkles in personality mode, pings while watching for motion, steady pattern otherwise ----
+// Watching: a pulse starts at the two center lights and ripples out to both edges, then rests with a faint blink.
+// When motion wakes the droid, a quick white flash, then the twinkle.
 const leds=(()=>{const l=$('logic');l.innerHTML='<i></i>'.repeat(20);return [...l.children]})();
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lgT=0,lgWatch=false,lgFlash=0;
 setInterval(()=>{
- const on=!!S.personality,alive=!!S.fw&&!S.down;
- leds.forEach((l,i)=>{const top=i<10;let c='';
-  if(alive&&on){if(calm)c=(i*7)%5<2?(top?'b':'r'):'';else{const r=Math.random();c=r<.24?(top?'b':'r'):r<.38?(top?'w':'b'):''}}
-  else if(alive)c=(i%6===0)?'d':'';
-  l.className=c});
-},180);
+ lgT++;
+ const on=!!S.personality,alive=!!S.fw&&!S.down,watch=alive&&!on&&!!S.motionInput&&!!S.motionMode;
+ if(lgWatch&&on&&S.motionLeft>=0)lgFlash=lgT+5;
+ lgWatch=watch;
+ if(!watch&&lgT%2&&lgT>lgFlash)return; // twinkle and the steady pattern keep their 180 ms pace
+ const c=lgT%22;
+ leds.forEach((l,i)=>{const top=i<10,x=i%10,d=x<5?4-x:x-5;let k='';
+  if(alive&&on&&lgT<lgFlash&&!calm)k=lgT%2?'w':'b';
+  else if(alive&&on){if(calm)k=(i*7)%5<2?(top?'b':'r'):'';else{const r=Math.random();k=r<.24?(top?'b':'r'):r<.38?(top?'w':'b'):''}}
+  else if(watch){if(calm)k=d===0?'b':'';else if(c>9)k=d===0&&c%6<3?'f':'';else k=d===c?'b':d===c-1?'d':''}
+  else if(alive)k=(i%6===0)?'d':'';
+  l.className=k});
+},90);
 function bar(id,v){const e=$(id);if(v<0){e.style.opacity=.25;e.style.left='50%'}else{e.style.opacity=1;e.style.left=Math.max(0,Math.min(100,(v-1000)/10))+'%'}}
 // While the board checks or downloads an update, the page asks for status only every 5 s: each request costs the
 // board memory, and the secure connection to GitHub needs all it can get.

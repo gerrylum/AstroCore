@@ -4,8 +4,8 @@
 #include <FS.h>
 #include <vector>
 
-#define AC_FW_VERSION "1.0.5"
-#define AC_FW_DATE "2026-12-22"        // release date (YYYY-MM-DD): change it with AC_FW_VERSION for each release
+#define AC_FW_VERSION "1.0.6"
+#define AC_FW_DATE "2026-12-23"        // release date (YYYY-MM-DD): change it with AC_FW_VERSION for each release
 
 // ============================================================================
 // PIN MAP (AstroCore Pro v2 board, ESP32-S3-WROOM-1-N8)

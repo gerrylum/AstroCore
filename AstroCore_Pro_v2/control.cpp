@@ -805,7 +805,8 @@ static void updateMotion(unsigned long now) {
 
   if (!motionMode || now < MOTION_WARMUP_MS) return;
   if (motionActive && !motionNeedsClear && !personalityMode && !lowBattery) {
-    setPersonality(true, true, "motion sensor: motion");
+    setPersonality(true, false, "motion sensor: motion");   // the mode sound is for when you switch modes
+    if (S.motionWakeSound && S.motionWakeSoundFile[0] && storage::soundsOk()) audio::playFile(S.motionWakeSoundFile);
     motionStarted = true;
     motionUntilMs = now + (unsigned long)S.motionHoldS * 1000UL;
   }

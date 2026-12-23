@@ -76,6 +76,8 @@ struct Settings {
   int32_t motionActiveLow;            // 1 = signal low means motion
   int32_t motionHoldS;                // personality mode lasts this long after the last motion
   int32_t motionModeAtStart;          // motion sensor mode on at power-up
+  int32_t motionWakeSound;            // 1 = play motionWakeSoundFile when motion starts personality mode
+  char motionWakeSoundFile[160];      // the wake sound ("" = none)
   // --- Audio ---
   int32_t volMaxPct;                  // loudness at volume 10 (percent)
   int32_t volStartLevel;              // volume 1..10 at power-up

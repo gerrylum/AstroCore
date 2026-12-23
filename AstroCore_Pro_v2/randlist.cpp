@@ -83,7 +83,7 @@ bool pickRandomPath(String *out) {
     }
     int ix = rBag[rBagPos++];
     const char *p = &rPool[rOff[ix]];
-    if (!strcasecmp(p, S.startupSoundFile) || !strcasecmp(p, S.modeSoundFile)) continue;
+    if (!strcasecmp(p, S.startupSoundFile) || !strcasecmp(p, S.modeSoundFile) || (S.motionWakeSound && !strcasecmp(p, S.motionWakeSoundFile))) continue;
     rLast = ix;
     *out = p;
     return true;

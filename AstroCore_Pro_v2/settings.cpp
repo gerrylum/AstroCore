@@ -57,6 +57,8 @@ void settingsDefaults(Settings &s) {
   s.motionActiveLow = 0;
   s.motionHoldS = 60;
   s.motionModeAtStart = 1;
+  s.motionWakeSound = 0;                       // wake silently unless asked
+  strcpy(s.motionWakeSoundFile, "/02/001.mp3");
   // Audio: volume 10 = 80 %, about the loudest v1.8 DFPlayer step (23 of 30)
   s.volMaxPct = 80;
   s.volStartLevel = 6;
@@ -136,10 +138,12 @@ static const SDesc DESC[] = {
   {"motionActiveLow", "Motion sensor", "Sensor signal", T_ENUM, OFF(motionActiveLow), 0, 1, "High = motion|Low = motion", "Most PIR sensors, including the HC-SR501 type, go high on motion."},
   {"motionHoldS", "Motion sensor", "Stay active after the last motion (s)", T_INT, OFF(motionHoldS), 5, 3600, nullptr, "Personality mode ends, and the dome re-centers, once nothing has moved for this long."},
   {"motionModeAtStart", "Motion sensor", "Motion sensor mode on at power-up", T_BOOL, OFF(motionModeAtStart), 0, 1, nullptr, "Turn it on or off any time from the Remote card on this page."},
+  {"motionWakeSound", "Motion sensor", "Play a sound when motion wakes the droid", T_BOOL, OFF(motionWakeSound), 0, 1, nullptr, "Off: motion starts personality mode silently. On: it plays the wake sound below first."},
+  {"motionWakeSoundFile", "Motion sensor", "Wake sound", T_FILE, OFF(motionWakeSoundFile), 0, 159, nullptr, "Plays when motion starts personality mode, if the setting above is on. Choose any MP3 on the SD card."},
   {"volStartLevel", "Sound", "Volume at power-up (1-10)", T_INT, OFF(volStartLevel), 1, 10, nullptr, "Follows the last volume you set, so the droid starts at the volume it was turned off at. Mute isn't remembered."},
   {"volMaxPct", "Sound", "Loudness at volume 10 (%)", T_INT, OFF(volMaxPct), 10, 100, nullptr, "The 10 volume levels are spread evenly up to this. 80 is about as loud as the v1.8 board's loudest step."},
   {"startupSoundFile", "Sound", "Startup sound", T_FILE, OFF(startupSoundFile), 0, 159, nullptr, "Plays at power-up. Choose any MP3 on the SD card, or no sound."},
-  {"modeSoundFile", "Sound", "Mode change sound", T_FILE, OFF(modeSoundFile), 0, 159, nullptr, "Plays when personality mode turns on or off, including from the motion sensor."},
+  {"modeSoundFile", "Sound", "Mode change sound", T_FILE, OFF(modeSoundFile), 0, 159, nullptr, "Plays when you turn personality mode on or off. The motion sensor has its own wake sound (Motion sensor settings)."},
   {"toneBaseHz", "Sound", "Volume tone pitch (Hz)", T_INT, OFF(toneBaseHz), 200, 3000, nullptr, nullptr},
   {"muteBloopPct", "Sound", "Mute bloop loudness (%)", T_INT, OFF(muteBloopPct), 0, 100, nullptr, "The descending bloop that confirms mute."},
   {"failsafe", "Receiver", "Dome on signal loss (manual mode)", T_ENUM, OFF(failsafe), 0, 1, "Hold position|Return to center", "A continuous rotation dome always stops.", V_POS},

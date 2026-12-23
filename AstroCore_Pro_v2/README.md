@@ -137,7 +137,7 @@ The transmitter and the page can be used together; the most recent command wins.
 
 Connect a motion sensor (the stock HC-SR505 PIR sensor, for example) and R2 wakes up when someone walks by. This works like the motion sensor version of the v1 firmware:
 
-- **Motion** starts personality mode, with the usual mode sound.
+- **Motion** starts personality mode. By default it wakes silently; it can play a wake sound of your choice instead (below). The mode-change sound is kept for when you switch modes yourself.
 - **More motion** keeps it going.
 - **No motion for 60 seconds** (adjustable) ends personality mode and the dome re-centers (a continuous servo just stops). R2 then waits for the next motion.
 - For the first **30 seconds after power-up** the sensor is ignored, because PIR sensors give false triggers while they warm up. Motion that's still there after 30 seconds starts it.
@@ -151,6 +151,8 @@ Connect a motion sensor (the stock HC-SR505 PIR sensor, for example) and R2 wake
 - **Sensor signal:** high = motion (most PIR sensors) or low = motion.
 - **Stay active after the last motion:** 60 s by default.
 - **Motion sensor mode on at power-up:** on by default, so a droid with no remote or phone works straight away.
+- **Play a sound when motion wakes the droid:** off by default.
+- **Wake sound:** the MP3 it plays then (`/02/001.mp3` to start with). Any file on the card; it's never picked for random play while it's in use, and it follows the file if you rename it.
 
 Turn the mode on or off any time with **Motion sensor mode** on the Remote card, which also shows what the sensor is doing. USB: `motion on|off`.
 

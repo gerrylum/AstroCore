@@ -552,6 +552,7 @@ function sdUses(p){
  if(favs.some(f=>f.path.toLowerCase()===p.toLowerCase()))t.push('Favorite');
  if(settingVal('startupSoundFile').toLowerCase()===p.toLowerCase())t.push('Startup sound');
  if(settingVal('modeSoundFile').toLowerCase()===p.toLowerCase())t.push('Mode sound');
+ if(settingVal('motionWakeSound')==1&&settingVal('motionWakeSoundFile').toLowerCase()===p.toLowerCase())t.push('Wake sound');
  return t;
 }
 function sdRender(){
@@ -580,7 +581,7 @@ function sdRow(f){
 // Random play (personality mode, Random sound, CH3 single click) picks from every folder; a file can be left out.
 function sdRnd(f){
  const sys=sdUses(f.p).some(t=>t!=='Favorite');
- if(sys)return '<span class="rtg off" title="The startup and mode sounds are never played at random">Never random</span>';
+ if(sys)return '<span class="rtg off" title="The startup, mode-change and wake sounds are never played at random">Never random</span>';
  return `<button class="rtg ${f.x?'off':''}" aria-pressed="${!f.x}" data-p="${esc(f.p)}" onclick="sdRandom(this.dataset.p,${f.x?1:0})" title="${f.x?'Left out of personality mode and Random sound. Tap to put it back':'Personality mode and Random sound can pick this. Tap to leave it out'}">${f.x?'Left out of random':'Plays at random'}</button>`;
 }
 async function sdRandom(p,on){
@@ -598,6 +599,7 @@ function sdFolderBar(d){
  const w=[];
  if(inF(settingVal('startupSoundFile')))w.push('the startup sound');
  if(inF(settingVal('modeSoundFile')))w.push('the mode-change sound');
+ if(settingVal('motionWakeSound')==1&&inF(settingVal('motionWakeSoundFile')))w.push('the motion wake sound');
  const fv=favs.filter(f=>inF(f.path)).length;if(fv)w.push(fv+' favorite'+(fv===1?'':'s'));
  if(d.toLowerCase()==='/animations')w.push('your animations');
  const what=(n?n+' MP3 file'+(n===1?'':'s'):'no MP3 files')+(subs?' and '+subs+' folder'+(subs===1?'':'s'):'');

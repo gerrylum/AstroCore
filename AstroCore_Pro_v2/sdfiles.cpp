@@ -280,6 +280,7 @@ bool rename(const String &path, const String &newName, String *newPath, String *
   bool settingsChanged = false;
   if (path.equalsIgnoreCase(S.startupSoundFile)) { settingsSet("startupSoundFile", to.c_str()); settingsChanged = true; }
   if (path.equalsIgnoreCase(S.modeSoundFile)) { settingsSet("modeSoundFile", to.c_str()); settingsChanged = true; }
+  if (path.equalsIgnoreCase(S.motionWakeSoundFile)) { settingsSet("motionWakeSoundFile", to.c_str()); settingsChanged = true; }
   if (settingsChanged) settingsSave();
   audio::rescanTracks();
   return true;

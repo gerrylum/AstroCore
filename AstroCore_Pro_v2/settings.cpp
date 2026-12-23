@@ -84,6 +84,8 @@ void settingsDefaults(Settings &s) {
   s.droidName[0] = 0;
   s.setupDone = 0;
   s.quietOn = 0;
+  s.quietMode = 0;
+  s.quietVol = 2;
   s.quietFrom = 22;
   s.quietUntil = 7;
   s.tz[0] = 0;
@@ -149,7 +151,9 @@ static const SDesc DESC[] = {
   {"motionModeAtStart", "Motion sensor", "Motion sensor mode on at power-up", T_BOOL, OFF(motionModeAtStart), 0, 1, nullptr, "Turn it on or off any time from the Remote card on this page."},
   {"motionWakeSound", "Motion sensor", "Play a sound when motion wakes the droid", T_BOOL, OFF(motionWakeSound), 0, 1, nullptr, "Off: motion starts personality mode silently. On: it plays the wake sound below first."},
   {"motionWakeSoundFile", "Motion sensor", "Wake sound", T_FILE, OFF(motionWakeSoundFile), 0, 159, nullptr, "Plays when motion starts personality mode, if the setting above is on. Choose any MP3 on the SD card."},
-  {"quietOn", "Quiet hours", "Quiet hours", T_BOOL, OFF(quietOn), 0, 1, nullptr, "During these hours: no random sounds in personality mode (the dome still moves), no animations in personality mode, no motion wake sound and no startup sound. Sounds you play yourself still play. The droid gets the time from your home Wi-Fi, or from your phone each time it opens this page."},
+  {"quietOn", "Quiet hours", "Quiet hours", T_BOOL, OFF(quietOn), 0, 1, nullptr, "During these hours the droid's own sounds (random sounds and animations in personality mode, the motion wake sound, the startup sound) are left out or played quietly, as set below. The dome still moves, and sounds you play yourself play as normal. The droid gets the time from your home Wi-Fi, or from your phone each time it opens this page."},
+  {"quietMode", "Quiet hours", "The droid's own sounds", T_ENUM, OFF(quietMode), 0, 1, "Don't play|Play at low volume", nullptr},
+  {"quietVol", "Quiet hours", "Low volume", T_INT, OFF(quietVol), 1, 10, nullptr, "Volume level 1–10 for \"Play at low volume\". If your normal volume is lower, that's used."},
   {"quietFrom", "Quiet hours", "From", T_ENUM, OFF(quietFrom), 0, 23, "12 am|1 am|2 am|3 am|4 am|5 am|6 am|7 am|8 am|9 am|10 am|11 am|12 pm|1 pm|2 pm|3 pm|4 pm|5 pm|6 pm|7 pm|8 pm|9 pm|10 pm|11 pm", nullptr},
   {"quietUntil", "Quiet hours", "Until", T_ENUM, OFF(quietUntil), 0, 23, "12 am|1 am|2 am|3 am|4 am|5 am|6 am|7 am|8 am|9 am|10 am|11 am|12 pm|1 pm|2 pm|3 pm|4 pm|5 pm|6 pm|7 pm|8 pm|9 pm|10 pm|11 pm", "The same hour in both = quiet hours never start."},
   {"tz", "Quiet hours", "Time zone", T_STR, OFF(tz), 0, 47, nullptr, "Set automatically from your phone or computer when it opens this page."},

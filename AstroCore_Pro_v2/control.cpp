@@ -60,6 +60,8 @@ static const uint8_t PWM_BITS = 14;
 // HELPERS
 // ============================================================================
 static inline int clampInt(int v, int lo, int hi) { if (hi < lo) { int t = lo; lo = hi; hi = t; } return v < lo ? lo : (v > hi ? hi : v); }
+static bool quietSilent();   // quiet hours (see applyVolume)
+static int quietCap();
 static inline float clampF(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 static inline float randFloatRange(float a, float b) { return b <= a ? a : a + (b - a) * (esp_random() / 4294967295.0f); }
 static inline unsigned long randomBetween(unsigned long a, unsigned long b) {
@@ -336,7 +338,7 @@ static bool domeAtRest() {
 // PERSONALITY MODE
 // ============================================================================
 static bool persAnimRoll() {
-  if (clk::quiet()) return false;                     // animations may have sounds: none during quiet hours
+  if (quietSilent()) return false;                    // animations may have sounds: none during silent quiet hours
   return S.persAnimPct > 0 && anim::personalityAvailable() && (int)(esp_random() % 100) < S.persAnimPct;
 }
 
@@ -456,14 +458,14 @@ static void updatePersonality(unsigned long now) {
     return;
   }
   if (inGuard || now < nextPersonalitySoundMs || audio::busy()) return;
-  if (clk::quiet()) return;                           // quiet hours: the dome keeps moving, no sounds
+  if (quietSilent()) return;                          // silent quiet hours: the dome keeps moving, no sounds
   if (!storage::soundsOk() || audio::randomCount() == 0) return;
   if (S.persSoundWaitForStop && !domeAtRest()) return;
 
   String path;
   if (!audio::pickRandomPath(&path)) return;
   soundFinishedRef = audio::finishedCount();
-  audio::playFile(path.c_str());
+  audio::playFile(path.c_str(), quietCap());
   waitingForSoundEnd = true;
   soundStartedMs = now;
 }
@@ -520,6 +522,10 @@ static void updateCh5Arming(int pwmCh5) {
 // ---- volume: levels 1..10 spread evenly up to volMaxPct, plus mute ----
 static int levelPct(int level) { return (S.volMaxPct * level + VOLUME_LEVELS / 2) / VOLUME_LEVELS; }
 static void applyVolume() { audio::setVolumePct(volumeMuted ? 0 : levelPct(volumeLevel)); }
+
+// Quiet hours, for the droid's own sounds (personality, motion wake, startup; not ones the user plays):
+static bool quietSilent() { return clk::quiet() && S.quietMode == 0; }                 // leave them out
+static int quietCap() { return clk::quiet() && S.quietMode == 1 ? levelPct(clampInt(S.quietVol, 1, VOLUME_LEVELS)) : -1; }   // or play them at most this loud
 
 static void setVolumeLevel(int level, bool withTone) {
   int old = volumeLevel;
@@ -691,8 +697,8 @@ static void animDomeTo(int deg, int speed) {
 
 static void animStartStep(const anim::Step &s) {
   switch (s.type) {
-    case anim::A_SOUND: if (storage::soundsOk()) audio::playFile(animP->path(s)); break;
-    case anim::A_RANDOM: playManualRandom(); break;
+    case anim::A_SOUND: if (storage::soundsOk()) audio::playFile(animP->path(s), animFromPers ? quietCap() : -1); break;
+    case anim::A_RANDOM: if (animFromPers) { String p; if (audio::pickRandomPath(&p)) audio::playFile(p.c_str(), quietCap()); } else playManualRandom(); break;
     case anim::A_STOP: audio::stop(); break;
     case anim::A_VOLUME:
       if (animSavedLevel < 0) animSavedLevel = volumeLevel;
@@ -851,7 +857,7 @@ static void updateMotion(unsigned long now) {
   if (!motionMode || now < MOTION_WARMUP_MS) return;
   if (motionActive && !motionNeedsClear && !personalityMode && !lowBattery) {
     setPersonality(true, false, "motion sensor: motion");   // the mode sound is for when you switch modes
-    if (S.motionWakeSound && S.motionWakeSoundFile[0] && storage::soundsOk() && !clk::quiet()) audio::playFile(S.motionWakeSoundFile);
+    if (S.motionWakeSound && S.motionWakeSoundFile[0] && storage::soundsOk() && !quietSilent()) audio::playFile(S.motionWakeSoundFile, quietCap());
     motionStarted = true;
     motionUntilMs = now + (unsigned long)S.motionHoldS * 1000UL;
   }
@@ -900,6 +906,7 @@ bool controlCommand(CmdType type, int32_t a, int32_t b) {
 static void runCommand(const Cmd &c) {
   switch (c.type) {
     case CMD_PLAY_TRACK: if (storage::soundsOk()) audio::playRoot(c.a); break;
+    case CMD_QUIET_TEST: { String p; if (storage::soundsOk() && audio::pickRandomPath(&p)) audio::playFile(p.c_str(), levelPct(clampInt(c.a, 1, VOLUME_LEVELS))); break; }
     case CMD_PLAY_RANDOM: playManualRandom(); break;
     case CMD_STOP_SOUND: audio::stop(); break;
     case CMD_VOLUME_STEP: stepVolume(c.a); break;                       // +1 up, -1 down
@@ -1077,8 +1084,8 @@ void controlBegin() {
   scheduleNextPersonalitySound(millis());
 
   if (updater::quietBoot()) logf("Back from update mode: no startup sound");
-  else if (clk::quiet()) logf("Quiet hours: no startup sound");      // a restart at night keeps the time
-  else if (storage::soundsOk() && S.startupSoundFile[0]) audio::playFile(S.startupSoundFile);
+  else if (quietSilent()) logf("Quiet hours: no startup sound");      // a restart at night keeps the time
+  else if (storage::soundsOk() && S.startupSoundFile[0]) audio::playFile(S.startupSoundFile, quietCap());
   if (S.startInPersonality) setPersonality(true, false, "start-up setting");
   applyMotionInput();
   motionMode = S.motionModeAtStart != 0;

@@ -836,7 +836,7 @@ async function poll(){
   else if(s.homeState==='connecting')c.push(`<span class="chip">Joining ${esc(s.homeSsid)}…</span>`);
   else if(s.homeState==='trying')c.push(`<span class="chip">Trying ${esc(s.trySsid)}…</span>`);
   else if(s.homeState==='failed')c.push(`<span class="chip warn">Home Wi-Fi not found</span>`);
-  if(s.quietOn&&s.quiet===1)c.push(`<span class="chip">Quiet hours until ${hourLbl(s.quietUntil)}</span>`);
+  if(s.quietOn&&s.quiet===1)c.push(`<span class="chip">Quiet hours${s.quietMode?' (low volume)':''} until ${hourLbl(s.quietUntil)}</span>`);
   else if(s.quietOn&&s.quiet===-1)c.push('<span class="chip warn" title="Open this page from a phone, or join home Wi-Fi, so the droid knows the time">Quiet hours: time not known yet</span>');
   if(DG&&DG.restarts&&DG.restarts[0]&&dgBad(DG.restarts[0].code))c.push(`<a class="chip warn" href="#diagCard" onclick="$('dgDet').open=true" style="text-decoration:none">Unexpected restart: ${esc(DG.restarts[0].reason)}</a>`);
   animStatus(s);
@@ -1401,16 +1401,22 @@ const WIZ=[
   <p class="note">Speaker wired to SPEAKER on the board, 4–8 Ω. The volume you leave it at is where it starts next time.</p>`},
  {t:'Join your home Wi-Fi?',opt:true,body:()=>`<p>Optional. On your home Wi-Fi the app opens from any phone or computer in the house, the droid can check for firmware updates, and it keeps its clock right for quiet hours.</p><div id="wzHome"></div>`,
   enter:()=>wizMove('homeCard','wzHome')},
- {t:'Quiet hours?',opt:true,body:()=>`<p>Optional. During quiet hours personality mode keeps moving the dome but plays no random sounds, motion doesn't play a wake sound, and there's no startup sound. Anything you play yourself still plays.</p>
+ {t:'Quiet hours?',opt:true,body:()=>`<p>Optional. During quiet hours the droid's own sounds (random sounds and animations in personality mode, the motion wake sound, the startup sound) are left out or played quietly. The dome keeps moving, and anything you play yourself plays as normal.</p>
   <label class="row" style="flex-wrap:nowrap;font-size:15px"><input type="checkbox" id="wzQOn" ${sv2('quietOn')==1?'checked':''}>Turn on quiet hours</label>
   <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="wzQF">From</label>${hourSel('wzQF',sv2('quietFrom'))}</div><div class="field" style="flex:1"><label for="wzQU">Until</label>${hourSel('wzQU',sv2('quietUntil'))}</div></div>
+  <div class="choice" id="wzQM" role="radiogroup" aria-label="The droid's own sounds">${[[0,'No sounds','Personality mode moves the dome in silence.'],[1,'Low volume','The droid still talks, quietly.']].map(([v,l,d])=>`<button role="radio" data-v="${v}" aria-checked="${sv2('quietMode')==v}" class="${sv2('quietMode')==v?'on':''}" onclick="wizQM(${v})">${l}<small>${d}</small></button>`).join('')}</div>
+  <div class="row" id="wzQVr" style="flex-wrap:nowrap" ${sv2('quietMode')==1?'':'hidden'}><span class="note" style="min-width:90px">Low volume</span><button onclick="wizQV(-1)" aria-label="Quieter">−</button><b id="wzQV" style="font-family:var(--mono);min-width:64px;text-align:center">${sv2('quietVol')} / 10</b><button onclick="wizQV(1)" aria-label="Louder">+</button><button onclick="wizQVTest()">Test</button></div>
   <p class="note" id="wzClock"></p>`,
-  leave:async()=>{const d={quietOn:$('wzQOn').checked?1:0,quietFrom:$('wzQF').value,quietUntil:$('wzQU').value};
-   if(d.quietOn==sv2('quietOn')&&d.quietFrom==sv2('quietFrom')&&d.quietUntil==sv2('quietUntil'))return true;return wizSet(d)}},
+  leave:async()=>{const d={quietOn:$('wzQOn').checked?1:0,quietFrom:$('wzQF').value,quietUntil:$('wzQU').value,quietMode:W.qm,quietVol:W.qv};
+   if(d.quietOn==sv2('quietOn')&&d.quietFrom==sv2('quietFrom')&&d.quietUntil==sv2('quietUntil')&&d.quietMode==sv2('quietMode')&&d.quietVol==sv2('quietVol'))return true;return wizSet(d)},
+  enter:()=>{W.qm=+sv2('quietMode');W.qv=+sv2('quietVol')}},
  {t:'All set',last:true,body:()=>`<dl class="wizList" id="wzSum"></dl><div id="wzAp"></div>
   <p class="note">Change any of this in Settings, where you can also run this setup again. The droid's Wi-Fi turns off 10 minutes after nobody's connected: press BOOT on the board, or triple-click CH3, to turn it back on.</p>`,
   enter:()=>wizSummary()}
 ];
+function wizQM(v){W.qm=v;document.querySelectorAll('#wzQM button').forEach(b=>{const on=+b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});$('wzQVr').hidden=v!==1}
+function wizQV(d){W.qv=Math.max(1,Math.min(10,W.qv+d));$('wzQV').textContent=W.qv+' / 10'}
+function wizQVTest(){post('/api/cmd',{c:'quiettest',n:W.qv}).catch(()=>{})}
 function sv2(k){const d=schema.find(e=>e.key===k);return d?d.value:''}
 function hourSel(id,v){return `<select id="${id}">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h==v?'selected':''}>${hourLbl(h)}</option>`).join('')}</select>`}
 async function wizSet(d){const r=await post('/api/set',d);if(!r.ok){toast(r.error||'Not saved');return false}await loadSettings();return true}
@@ -1461,7 +1467,7 @@ function wizSummary(){
  const t=+sv2('servoType'),sv=(SERVO_CH.find(x=>x[0]===t)||[0,''])[1];
  const rows=[['Name',sv2('droidName')||'None'],['Dome servo',sv],['Sounds',S.sd?S.tracks+' on the SD card':'No SD card'],
   ['Home Wi-Fi',S.homeState==='connected'?S.homeSsid:S.homeSsid?S.homeSsid+' (not connected)':'Not set up'],
-  ['Quiet hours',sv2('quietOn')==1?hourLbl(sv2('quietFrom'))+' to '+hourLbl(sv2('quietUntil')):'Off']];
+  ['Quiet hours',sv2('quietOn')==1?hourLbl(sv2('quietFrom'))+' to '+hourLbl(sv2('quietUntil'))+(sv2('quietMode')==1?', low volume ('+sv2('quietVol')+'/10)':', no sounds'):'Off']];
  $('wzSum').innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
  const ap=$('wzAp');
  if(S.apNext&&S.apSsid&&S.apNext!==S.apSsid)ap.innerHTML=`<div class="wizBox"><p>The droid's Wi-Fi network will be called <b>${esc(S.apNext)}</b> (same password) from its next restart.</p>

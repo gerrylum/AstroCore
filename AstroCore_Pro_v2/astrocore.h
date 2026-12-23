@@ -102,7 +102,9 @@ struct Settings {
   // --- Droid, first-run setup, quiet hours ---
   char droidName[33];                 // "" = no name: the page says AstroCore Pro v2 and the network is AstroCore-XXXX
   int32_t setupDone;                  // the app's first-run setup has been finished or skipped
-  int32_t quietOn;                    // no random, personality, motion-wake or startup sounds between quietFrom and quietUntil
+  int32_t quietOn;                    // quiet hours between quietFrom and quietUntil: the droid's own sounds (random, personality, motion wake, startup)
+  int32_t quietMode;                  // ... 0 = don't play, 1 = play at quietVol
+  int32_t quietVol;                   // volume level 1..10 for quietMode 1
   int32_t quietFrom, quietUntil;      // hours 0..23, local time
   char tz[48];                        // POSIX time zone, set by the phone that opens the page
 };
@@ -127,7 +129,7 @@ namespace audio {
 bool begin();                        // starts the audio task (SD must be mounted)
 void playRoot(int track);            // /0001.mp3 ...
 void playFolder(int folder, int file);  // /02/001.mp3 ...
-void playFile(const char *path);     // any MP3 on the card, e.g. "/04/r2 scream.mp3"
+void playFile(const char *path, int capPct = -1);   // any MP3 on the card, e.g. "/04/r2 scream.mp3"; capPct: at most this loud (quiet hours), -1 = normal volume
 String nowPlaying();                 // file name of the sound playing ("" if none)
 String nowPlayingPath();             // full path of the sound playing ("" if none)
 void rescanTracks();                 // re-scan the card after files change: numbered sounds and the random list (web task or setup)
@@ -157,7 +159,7 @@ const char *lastError();
 enum CmdType : uint8_t {
   CMD_PLAY_TRACK, CMD_PLAY_RANDOM, CMD_STOP_SOUND, CMD_VOLUME_STEP, CMD_SET_VOLUME_LEVEL, CMD_MUTE, CMD_TOGGLE_PERSONALITY,
   CMD_SET_PERSONALITY, CMD_CENTER, CMD_GOTO_DEG, CMD_SPIN, CMD_RANDOM_MOVE, CMD_DOME_HOLD, CMD_SET_MOTION_MODE, CMD_REAPPLY_OUTPUTS, CMD_REBOOT,
-  CMD_ANIM_PLAY, CMD_ANIM_STOP, CMD_STOP_ALL, CMD_DOME_SPIN_HOLD          // play: sent by controlPlayAnim(), not directly
+  CMD_ANIM_PLAY, CMD_ANIM_STOP, CMD_STOP_ALL, CMD_DOME_SPIN_HOLD, CMD_QUIET_TEST          // play: sent by controlPlayAnim(), not directly
 };
 void controlBegin();
 void controlLoop();

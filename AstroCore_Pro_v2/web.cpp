@@ -135,7 +135,7 @@ void handleStatus() {
   o += ",\"apNext\":" + jsonStr(apNameNow());       // the network name after the next restart
   o += ",\"name\":" + jsonStr(S.droidName) + ",\"setupDone\":" + String(S.setupDone ? "true" : "false");
   o += ",\"quietOn\":" + String(S.quietOn ? "true" : "false") + ",\"quiet\":" + String(clk::quietState());
-  o += ",\"quietFrom\":" + String(S.quietFrom) + ",\"quietUntil\":" + String(S.quietUntil);
+  o += ",\"quietFrom\":" + String(S.quietFrom) + ",\"quietUntil\":" + String(S.quietUntil) + ",\"quietMode\":" + String(S.quietMode);
   o += ",\"clock\":\"" + clk::hhmm() + "\",\"clockFrom\":\"" + clk::source() + "\"";
   o += ",\"heap\":" + String(ESP.getFreeHeap());
   o += "}";
@@ -166,6 +166,7 @@ void handleCmd() {
   if (c == "play") ok = controlCommand(CMD_PLAY_TRACK, n);
   else if (c == "random") ok = controlCommand(CMD_PLAY_RANDOM);
   else if (c == "stop") ok = controlCommand(CMD_STOP_SOUND);
+  else if (c == "quiettest") ok = controlCommand(CMD_QUIET_TEST, n);   // a random sound at quiet-hours volume level n
   else if (c == "stopall") ok = controlCommand(CMD_STOP_ALL);          // the app's Stop everything button
   else if (c == "vol") ok = controlCommand(CMD_VOLUME_STEP, n);          // n = +1 / -1
   else if (c == "vollevel") ok = controlCommand(CMD_SET_VOLUME_LEVEL, n);

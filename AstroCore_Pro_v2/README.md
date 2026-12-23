@@ -19,7 +19,7 @@ Firmware for the AstroCore Pro v2 board (ESP32-S3), the dome controller for your
 - **Home Wi-Fi:** pick your home network from a list and join it too, so the page opens from any phone or computer at home. It's saved only once it connects.
 - **First-run setup:** the first time the app opens, a few screens walk through naming the droid, the dome servo, a sound test, home Wi-Fi and quiet hours.
 - **Name your droid:** the name shows at the top of the app and becomes the droid's Wi-Fi network name.
-- **Quiet hours:** no random sounds at night, while the dome keeps moving.
+- **Quiet hours:** no random sounds at night, or quiet ones, while the dome keeps moving.
 - **Forgot the Wi-Fi password?** Hold BOOT for 10 seconds to put it back to `astrocore`.
 
 ## 1. First-time setup (once, over USB)
@@ -180,7 +180,11 @@ If you turn personality mode on yourself, the sensor won't end it. If you turn i
 
 Boards that were already set up before this firmware skip it. Run it again any time with **Run first-run setup** on the Settings card.
 
-**Quiet hours** (Settings → Quiet hours). Between the two hours you pick (10 pm to 7 am to start with), personality mode keeps moving the dome but plays no random sounds and no animations, motion wakes the droid without the wake sound, and the startup sound is skipped (for a restart at night). Sounds and animations you play yourself, and the low-battery beep, still play. The Status card shows *Quiet hours until 7 am* while they're on.
+**Quiet hours** (Settings → Quiet hours). Between the two hours you pick (10 pm to 7 am to start with), the droid's own sounds change: random sounds and animations in personality mode, the motion wake sound, and the startup sound (for a restart at night). **The droid's own sounds** chooses what happens to them:
+- **Don't play** (the default): personality mode moves the dome in silence and plays no animations, motion wakes the droid silently, and there's no startup sound.
+- **Play at low volume:** they all still play, at the **Low volume** level (1–10, 2 to start with). If your normal volume is lower, that's used. In first-run setup a **Test** button plays a sound at the level you pick.
+
+Either way the dome keeps moving, and sounds and animations you play yourself, the volume tones and the low-battery beep play as normal. The Status card shows *Quiet hours until 7 am* (or *Quiet hours (low volume) until 7 am*) while they're on.
 - **The clock.** The board has no battery-backed clock. It gets the time from the internet when it's on your home Wi-Fi, or from your phone or computer every time it opens the app (the page sends its clock and time zone, so daylight saving is handled). The time survives a restart, but not switching the power off.
 - If the droid doesn't know the time yet (just switched on, no home Wi-Fi, no phone connected), quiet hours can't apply, and the Status card says *Quiet hours: time not known yet*. Opening the app fixes that.
 - The same hour in **From** and **Until** means quiet hours never start. The time zone setting fills itself in; you don't need to touch it.
@@ -310,7 +314,7 @@ Saved settings are kept through firmware updates. A setting added by a newer fir
 - Wi-Fi name, password and timeout
 - Motion sensor input, signal polarity, hold time and power-up state
 - How often personality mode plays one of your animations
-- Droid name (`droidName`), quiet hours (`quietOn`, `quietFrom`, `quietUntil` as hours 0–23) and time zone (`tz`, a POSIX rule such as `STD6DST5,M3.2.0,M11.1.0`, set by the app)
+- Droid name (`droidName`), quiet hours (`quietOn`, `quietFrom`, `quietUntil` as hours 0–23, `quietMode` 0 = don't play / 1 = low volume, `quietVol` 1–10) and time zone (`tz`, a POSIX rule such as `STD6DST5,M3.2.0,M11.1.0`, set by the app)
 
 ## 9. Updating firmware later
 

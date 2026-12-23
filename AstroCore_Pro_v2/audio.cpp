@@ -26,6 +26,7 @@ struct Tone { Seg seg[4]; uint8_t n; uint8_t pct; };
 QueueHandle_t q;
 I2SClass i2s;
 volatile int g_volPct = 50;
+volatile int g_capPct = -1;            // the sound playing is at most this loud (quiet hours); -1 = normal
 volatile uint32_t g_finished = 0;
 std::atomic<int> g_pending{0};
 volatile bool g_mp3Active = false, g_toneActive = false;
@@ -271,7 +272,8 @@ void audioTask(void *) {
       if (!g_toneActive) continue;
       frames = 256;
     }
-    int32_t g = gainQ15(g_volPct);
+    int cap = g_capPct;
+    int32_t g = gainQ15(cap >= 0 && cap < g_volPct ? cap : g_volPct);
     for (int i = 0; i < frames; i++) {
       int32_t l = 0, r = 0;
       if (haveMp3) {
@@ -340,10 +342,11 @@ bool begin() {
   return true;
 }
 
-void playRoot(int track) { send(A_ROOT, track); }
-void playFolder(int folder, int fileNum) { send(A_FOLDER, folder, fileNum); }
+void playRoot(int track) { g_capPct = -1; send(A_ROOT, track); }
+void playFolder(int folder, int fileNum) { g_capPct = -1; send(A_FOLDER, folder, fileNum); }
 void stop() { send(A_STOP); }
-void playFile(const char *path) {
+void playFile(const char *path, int capPct) {
+  g_capPct = capPct;
   portENTER_CRITICAL(&nameMux);
   strncpy(g_pathReq, path, sizeof(g_pathReq) - 1);
   g_pathReq[sizeof(g_pathReq) - 1] = 0;

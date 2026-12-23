@@ -713,6 +713,8 @@ static void animStartStep(const anim::Step &s) {
   }
 }
 
+static int animDomeIx = -1;                 // the last dome block started (-1 = none)
+static unsigned long animDomeMs = 0;
 static bool animStepDone(const anim::Step &s, unsigned long now) {
   unsigned long t = now - animStepMs;
   switch (s.type) {
@@ -748,11 +750,22 @@ static void animBegin(anim::Program *p, bool fromPers) {
   animP = p;
   animFromPers = fromPers;
   animIx = -1;
+  animDomeIx = -1;
   animStartMs = animStepMs = millis();
   webHoldDir = 0;
   centerCommandActive = false;
   crTestActive = false;
   logf("Animation \"%s\": playing (%d blocks)%s", p->name, p->count, fromPers ? " in personality mode" : "");
+}
+
+// The dome does one move at a time: a dome block waits until the dome has finished the dome block before it,
+// even when other blocks (a sound, a wait) came in between.
+static bool animDomeBusy(unsigned long now) {
+  if (animDomeIx < 0) return false;
+  bool busy = servoContinuous() ? crTestActive : centerCommandActive;
+  if (!busy) return false;
+  if (animP->steps[animDomeIx].type != anim::A_SPIN && now - animDomeMs > ANIM_MOVE_MAX_MS) return false;   // stuck: don't hang the animation
+  return true;
 }
 
 // Starts every block whose turn has come. Returns true while the animation is playing.
@@ -766,8 +779,10 @@ static bool animUpdate(unsigned long now) {
       return true;
     }
     if (!prevDone && !animP->steps[nx].with) return true;
+    if (anim::isDome(animP->steps[nx].type) && animDomeBusy(now)) return true;
     animIx = nx;
     animStepMs = now;
+    if (anim::isDome(animP->steps[nx].type)) { animDomeIx = nx; animDomeMs = now; }
     animStartStep(animP->steps[nx]);
   }
   return true;

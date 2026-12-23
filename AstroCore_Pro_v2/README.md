@@ -237,7 +237,7 @@ The page shows:
   | **Repeat** | Runs the blocks inside it 1 to 20 times (repeats can go 3 deep) |
   | **Move output** | OUT2 or OUT3 to a position from 0° to 180° (500–2500 µs), for whatever you've plugged in. It goes back to its own setting when the animation ends |
 
-- **Then / At the same time:** between two blocks you choose whether the next one waits for the one before to finish (**Then**: a sound until it ends, a dome move until the dome gets there, a wait for its time) or starts with it (**At the same time**). So R2 can scream while his dome whips around.
+- **Then / At the same time:** between two blocks you choose whether the next one waits for the one before to finish (**Then**: a sound until it ends, a dome move until the dome gets there, a wait for its time) or starts with it (**At the same time**). So R2 can scream while his dome whips around. The dome does one move at a time, though: two dome blocks (Move dome, Center dome, Random move, Spin) can't be set to start together, and a dome block always waits until the dome has finished the dome block before it, even with a sound or a wait in between.
 - **⋯** on a block moves it up or down, duplicates it or deletes it.
 - **Timeline:** shows when each block runs, with the dome's path, sounds and outputs. Drag the slider under it to see which blocks run when; on a computer there's also a top-down view of the dome. Sound lengths are estimated from file sizes, so the real timing can differ a little.
 - **Play on droid** saves and plays it; **Done** saves and closes. Tap an animation on the card to play it, and tap it again to stop. Using the dome from the transmitter or the page, or the Center or Random move buttons, also stops it.

@@ -279,6 +279,7 @@ constexpr int MAX_TEXT = 4096;        // bytes per file
 constexpr int MAX_NAME = 32;
 constexpr int POOL = 1536;            // bytes for sound paths
 enum StepType : uint8_t { A_SOUND, A_RANDOM, A_STOP, A_VOLUME, A_MOVE, A_CENTER, A_RANDMOVE, A_SPIN, A_WAIT, A_OUT };
+inline bool isDome(uint8_t t) { return t == A_MOVE || t == A_CENTER || t == A_RANDMOVE || t == A_SPIN; }   // blocks that move the dome: one at a time
 // a/b by type: VOLUME a=level; MOVE a=deg from center (+ right), b=speed 1..3; CENTER b=speed;
 // SPIN a=% (-100..100), b=centiseconds; WAIT a=centiseconds; OUT a=2|3, b=deg 0..180
 struct Step { uint8_t type, with; int16_t a, b; uint16_t path; };   // with: starts together with the step before

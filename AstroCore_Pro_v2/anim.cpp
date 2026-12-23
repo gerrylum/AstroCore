@@ -6,7 +6,7 @@
 //   name = Hello there
 //   personality = 1            # also play now and then in personality mode
 //   sound /0005 hello.mp3      # play an MP3 (path on the card)
-//   & move -40 fast            # "&" = start at the same time as the block before
+//   & move -40 fast            # "&" = start at the same time as the block before (not two dome blocks: the dome does one move at a time)
 //   wait 0.4                   # seconds
 //   repeat 2                   # the blocks up to "end", 2 to 20 times (nesting up to 3 deep)
 //   move 20 fast               # degrees from center, + = right (clamped to the servo's travel), speed slow|medium|fast
@@ -238,6 +238,18 @@ bool parse(const String &text, Program &p, String *err, String *name, bool *pers
   std::vector<Node> top;
   bool ok = ps.block(top, 0);
   if (ok) ok = ps.flatten(top, false);
+  if (ok) {
+    // The dome does one move at a time: a dome block set to start together with another dome block
+    // (in the same group of "&" blocks) runs after it instead. The control loop also holds any dome
+    // block until the dome has finished the move before.
+    bool groupDome = false;
+    for (int k = 0; k < p.count; k++) {
+      Step &s = p.steps[k];
+      bool d = isDome(s.type);
+      if (s.with && d && groupDome) s.with = 0;
+      if (!s.with) groupDome = d; else groupDome = groupDome || d;
+    }
+  }
   if (ok && !p.count) { ps.err = "Add at least one block"; ok = false; }
   if (!ok) { if (err) *err = ps.err; return false; }
   strlcpy(p.name, ps.name.length() ? ps.name.c_str() : "Animation", sizeof(p.name));

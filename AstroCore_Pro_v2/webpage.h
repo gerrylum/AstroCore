@@ -226,9 +226,10 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
 .bf .lbl{font:700 13px var(--mono);min-width:86px;text-align:right}
 .bf select,.bf input[type=number]{width:auto;min-width:90px}
 .rbody{margin-left:12px;padding-left:12px;border-left:2px dashed rgba(255,181,71,.45);display:flex;flex-direction:column;gap:8px}
-.joint{display:flex;justify-content:center;margin:-2px 0}
+.joint{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;margin:-2px 0}
+.joint .seg:disabled{opacity:.35;cursor:not-allowed}.jnote{font-size:11.5px;color:var(--muted);flex-basis:100%;text-align:center;margin-top:3px}
 .seg{font:600 11.5px var(--mono);padding:7px 10px;border-radius:0;background:var(--panel-lo);color:var(--muted);box-shadow:none;min-height:34px}
-.seg:first-child{border-radius:4px 0 0 4px}.seg:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
+.seg:first-child{border-radius:4px 0 0 4px}.seg:nth-child(2){border-radius:0 4px 4px 0;margin-left:-1px}
 .seg.on{background:#24427A;color:var(--ink);border-color:#5A7DB8}
 .addb{background:transparent;border-style:dashed;box-shadow:none;color:#A9C6FF;width:100%}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:86vh;overflow:auto;background:linear-gradient(180deg,var(--panel),var(--panel-lo));border-top:1px solid var(--seam-hi);border-radius:12px 12px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.6);padding:10px 14px 18px}
@@ -904,11 +905,12 @@ function animSim(a){
  const vmax=sv('maxVelDps',60),acc=sv('accelDps2',180),ramp=sv('crRampMs',600)/1000,spd={slow:.35,medium:.65,fast:1};
  const steps=[];const flat=(bs,fw)=>bs.forEach((b,i)=>{const w=(i>0&&b.w)||(i===0&&fw);if(b.t==='repeat'){for(let k=0;k<b.n;k++)flat(b.body,k===0&&w)}else steps.push({b:b,w:w})});
  flat(a.blocks,false);
+ {let gd=false;steps.forEach(x=>{const d=DOME_T[x.b.t];if(x.w&&d&&gd)x.w=false;gd=x.w?(gd||d):d})}   // the dome does one move at a time (as the firmware)
  const segs=[{t0:0,t1:0,from:ctr,to:ctr}];
  const angAt=t=>{let g=segs[0];for(const x of segs)if(x.t0<=t)g=x;if(t>=g.t1)return g.to;const u=(t-g.t0)/(g.t1-g.t0),e=u<.5?2*u*u:1-2*(1-u)*(1-u);return g.from+(g.to-g.from)*e};
  const trapT=(d,f)=>{const v=Math.max(5,vmax*f),A=Math.max(20,acc*(0.5+0.6*f));if(d<=0)return 0;return d<v*v/A?2*Math.sqrt(d/A):d/v+v/A};
- const res=[];let ps=0,pe=0;
- steps.forEach((x,i)=>{const b=x.b,s=i===0?0:(x.w?ps:pe);let d=0;
+ const res=[];let ps=0,pe=0,de=0;
+ steps.forEach((x,i)=>{const b=x.b;let s=i===0?0:(x.w?ps:pe);if(DOME_T[b.t])s=Math.max(s,de);let d=0;
   if(b.t==='sound')d=b.path?sndLen(b.path):0;else if(b.t==='random')d=1.5;else if(b.t==='wait')d=b.sec;else if(b.t==='out')d=.5;
   else if(b.t==='spin')d=cont?b.sec+ramp*Math.abs(b.pct)/100:0;
   else if(b.t==='move'||b.t==='center'||b.t==='randommove'){
@@ -916,6 +918,7 @@ function animSim(a){
     const to=b.t==='center'?ctr:b.t==='move'?Math.max(0,Math.min(trav,ctr+rs*b.deg)):Math.max(0,Math.min(trav,from>ctr?ctr-r*.6:ctr+r*.6));
     d=trapT(Math.abs(to-from),b.t==='randommove'?.7:(spd[b.speed]||.65));segs.push({t0:s,t1:s+d,from:from,to:to})}
    else if(b.t==='randommove')d=1.5+ramp}
+  if(DOME_T[b.t])de=s+d;
   res.push({b:b,s:s,e:s+d});ps=s;pe=s+d});
  const end=res.length?res[res.length-1].e:0;
  return {steps:res,end:end,total:Math.max(.5,end,...res.map(r=>r.e)),angAt:angAt,cont:cont,ctr:ctr,trav:trav,rs:rs};
@@ -996,14 +999,23 @@ function blkBody(b){
  }
  return '';
 }
+// The dome does one move at a time: a dome block can't start together with another dome block.
+const DOME_T={move:1,center:1,randommove:1,spin:1};
+function domeAtStart(b){if(DOME_T[b.t])return true;if(b.t!=='repeat'||!b.body.length)return false;
+ for(let k=0;k<b.body.length;k++){if(k>0&&!b.body[k].w)break;if(domeAtStart(b.body[k]))return true}return false}
+function domeClash(list,i){if(!domeAtStart(list[i]))return false;
+ for(let j=i-1;j>=0;j--){if(domeAtStart(list[j]))return true;if(!list[j].w)break}return false}
+function edNormalize(list){list.forEach((b,i)=>{if(b.t==='repeat')edNormalize(b.body);if(i>0&&b.w&&domeClash(list,i))b.w=false})}
 function blkList(list){
  return list.map((b,i)=>{
-  const j=i>0?`<div class="joint" role="group" aria-label="When ${ANAME[b.t]} starts"><button class="seg${b.w?'':' on'}" aria-pressed="${!b.w}" data-id="${b.id}" onclick="edJoint(+this.dataset.id,false)">Then</button><button class="seg${b.w?' on':''}" aria-pressed="${!!b.w}" data-id="${b.id}" onclick="edJoint(+this.dataset.id,true)">At the same time</button></div>`:'';
+  const clash=i>0&&domeClash(list,i);
+  const j=i>0?`<div class="joint" role="group" aria-label="When ${ANAME[b.t]} starts"><button class="seg${b.w?'':' on'}" aria-pressed="${!b.w}" data-id="${b.id}" onclick="edJoint(+this.dataset.id,false)">Then</button><button class="seg${b.w?' on':''}" aria-pressed="${!!b.w}" data-id="${b.id}" onclick="edJoint(+this.dataset.id,true)"${clash?' disabled title="The dome does one move at a time"':''}>At the same time</button>${clash?'<span class="jnote">The dome does one move at a time</span>':''}</div>`:'';
   const menu=edMenuId===b.id?`<div class="bmenu"><button data-id="${b.id}" onclick="edMove(+this.dataset.id,-1)" ${i===0?'disabled':''}>Move up</button><button data-id="${b.id}" onclick="edMove(+this.dataset.id,1)" ${i===list.length-1?'disabled':''}>Move down</button><button data-id="${b.id}" onclick="edDup(+this.dataset.id)">Duplicate</button><button data-id="${b.id}" onclick="edRemove(+this.dataset.id)" style="color:#FF8A92">Delete</button></div>`:'';
   return j+`<div class="blk k-${AK[b.t]}" id="blk${b.id}"><div class="bh"><span class="bico">${AICO[b.t]}</span><b>${ANAME[b.t]}</b><button class="bm" aria-label="Options for ${ANAME[b.t]}" aria-expanded="${edMenuId===b.id}" data-id="${b.id}" onclick="edMenu(+this.dataset.id)">⋯</button></div>${menu}${blkBody(b)}</div>`;
  }).join('');
 }
 function edRender(){
+ edNormalize(ed.a.blocks);
  const L=$('edBlocks');
  L.innerHTML=ed.a.blocks.length?blkList(ed.a.blocks):'<p class="note" style="margin:0">No blocks yet. Press <b>+ Add block</b> to start: move the dome, play a sound, wait, repeat.</p>';
  edTimeline();
@@ -1015,7 +1027,7 @@ function edField(el){
  if(b.t==='out'&&f==='n')edRender();if(b.t==='repeat')edTimeline();
  edChanged();
 }
-function edJoint(id,w){const r=edFind(id);if(!r)return;r.b.w=w;edMenuId=0;edRender();edChanged()}
+function edJoint(id,w){const r=edFind(id);if(!r)return;if(w&&domeClash(r.list,r.i))return;r.b.w=w;edMenuId=0;edRender();edChanged()}
 function edMenu(id){edMenuId=edMenuId===id?0:id;edRender()}
 function edMove(id,d){const r=edFind(id);if(!r)return;const j=r.i+d;if(j<0||j>=r.list.length)return;r.list.splice(r.i,1);r.list.splice(j,0,r.b);edRender();edChanged()}
 function reid(b){b.id=edSeq++;if(b.body)b.body.forEach(reid);return b}

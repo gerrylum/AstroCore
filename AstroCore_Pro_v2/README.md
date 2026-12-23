@@ -1,4 +1,4 @@
-# AstroCore Pro v2 firmware 1.0.6
+# AstroCore Pro v2 firmware 1.0.7
 
 Firmware for the AstroCore Pro v2 board (ESP32-S3), the dome controller for your R2. What it does:
 
@@ -24,14 +24,14 @@ Firmware for the AstroCore Pro v2 board (ESP32-S3), the dome controller for your
 
 ## 1. First-time setup (once, over USB)
 
-A brand-new board has nothing on it, so the first install is over USB and needs the **full install image**, `AstroCore_Pro_v2_1.0.6_full_install.bin`. It holds the startup loader, partition table and firmware together. After that, update with `firmware.bin` from the SD card or the Wi-Fi page (section 9). Those updates keep your settings; a USB full install resets them.
+A brand-new board has nothing on it, so the first install is over USB and needs the **full install image**, `AstroCore_Pro_v2_1.0.7_full_install.bin`. It holds the startup loader, partition table and firmware together. After that, update with `firmware.bin` from the SD card or the Wi-Fi page (section 9). Those updates keep your settings; a USB full install resets them.
 
 **Put the board in install mode:** connect it to the computer with a USB-C data cable (USB power alone is fine; the servo rail stays off). Hold **BOOT**, tap **RST**, then release **BOOT**. The computer sees a new serial port, usually called "USB JTAG/serial debug unit".
 
 **Option A: browser, nothing to install (easiest).** Use Chrome or Edge on a computer; phones and Safari can't do this.
 1. Open **https://espressif.github.io/esptool-js/**.
 2. Press **Connect** and pick the board's port. The page should report an ESP32-S3. (If connecting or flashing fails, pick a lower baud rate such as 115200 and try again.)
-3. In the row for the file, set the flash address to **0x0** (it may start at another value) and choose `AstroCore_Pro_v2_1.0.6_full_install.bin`.
+3. In the row for the file, set the flash address to **0x0** (it may start at another value) and choose `AstroCore_Pro_v2_1.0.7_full_install.bin`.
 4. Press **Program** and wait for it to finish (well under a minute).
 5. Press **Disconnect**, then tap **RST** on the board to start the new firmware.
 
@@ -50,7 +50,7 @@ No extra libraries are needed. The MP3 decoder (minimp3, public domain) is inclu
 
 **Check it's running:** open a serial monitor at 115200 baud (Arduino IDE's Serial Monitor, or the **Console** tab of the browser flasher). Tap **RST** and the startup log appears. Type `status` for a summary. The board's Wi-Fi, **AstroCore-XXXX**, comes up straight away (section 7).
 
-**Command line (optional):** `esptool --chip esp32s3 write-flash 0x0 AstroCore_Pro_v2_1.0.6_full_install.bin` (older esptool versions spell it `write_flash`).
+**Command line (optional):** `esptool --chip esp32s3 write-flash 0x0 AstroCore_Pro_v2_1.0.7_full_install.bin` (older esptool versions spell it `write_flash`).
 
 ## 2. SD card
 
@@ -314,7 +314,7 @@ Saved settings are kept through firmware updates. A setting added by a newer fir
 
 ## 9. Updating firmware later
 
-The **Firmware** card shows the version this droid runs and its release date, for example *firmware 1.0.6, released Dec 23, 2026*.
+The **Firmware** card shows the version this droid runs and its release date, for example *firmware 1.0.7, released Dec 23, 2026*.
 
 **The easy way: Check for updates.** With the droid connected to your home Wi-Fi (section 7), open the **Firmware** card and press **Check for updates**. To make room for the secure connection to GitHub, the droid restarts briefly into **update mode**: only home Wi-Fi and the update run (the STAT LED blinks), then it restarts normally, without the startup sound. The page says so and reconnects by itself after about half a minute, with the result:
 - **Up to date:** nothing to do.

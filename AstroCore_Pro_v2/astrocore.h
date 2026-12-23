@@ -4,7 +4,7 @@
 #include <FS.h>
 #include <vector>
 
-#define AC_FW_VERSION "1.0.6"
+#define AC_FW_VERSION "1.0.7"
 #define AC_FW_DATE "2026-12-23"        // release date (YYYY-MM-DD): change it with AC_FW_VERSION for each release
 
 // ============================================================================

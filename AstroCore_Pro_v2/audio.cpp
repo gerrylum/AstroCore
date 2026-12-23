@@ -421,4 +421,18 @@ void playWifiTone(bool on) {
   requestTone(t);
 }
 
+void playTick() {
+  float b = (float)S.toneBaseHz;
+  Tone t{}; t.seg[0] = {b * 1.5f, b * 1.5f, 30, 0}; t.n = 1; t.pct = (uint8_t)max((int)S.muteBloopPct, (int)g_volPct);
+  requestTone(t);
+}
+
+void playResetTone() {
+  float b = (float)S.toneBaseHz;
+  Tone t{};
+  t.seg[0] = {b, b * 2.0f, 220, 60}; t.seg[1] = {b * 1.5f, b * 1.5f, 70, 40}; t.seg[2] = {b * 2.0f, b * 2.0f, 70, 40}; t.seg[3] = {b * 3.0f, b * 3.0f, 120, 0};
+  t.n = 4; t.pct = (uint8_t)max((int)S.muteBloopPct, (int)g_volPct);
+  requestTone(t);
+}
+
 }  // namespace audio

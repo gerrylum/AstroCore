@@ -28,6 +28,7 @@ void acSetup() {
   logf("SD firmware loader: %s", g_loaderMessage.c_str());
 
   bool stored = settingsLoad();
+  clk::begin();
   logf("Settings: %s", stored ? "loaded from flash" : "defaults");
   if (updater::bootJobPending()) updater::runBootJob();   // update mode: nothing else starts; restarts when done
 

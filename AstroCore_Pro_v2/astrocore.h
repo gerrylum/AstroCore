@@ -99,6 +99,12 @@ struct Settings {
   char wifiPass[65];
   char homeSsid[33];                  // home Wi-Fi to join as well ("" = off)
   char homePass[65];
+  // --- Droid, first-run setup, quiet hours ---
+  char droidName[33];                 // "" = no name: the page says AstroCore Pro v2 and the network is AstroCore-XXXX
+  int32_t setupDone;                  // the app's first-run setup has been finished or skipped
+  int32_t quietOn;                    // no random, personality, motion-wake or startup sounds between quietFrom and quietUntil
+  int32_t quietFrom, quietUntil;      // hours 0..23, local time
+  char tz[48];                        // POSIX time zone, set by the phone that opens the page
 };
 
 extern Settings S;
@@ -132,6 +138,8 @@ enum VolTone { VT_UP, VT_DOWN, VT_LIMIT, VT_MUTE, VT_UNMUTE };
 void playVolumeTone(VolTone kind, int pct);   // short cue played at the new volume (mute: its own level)
 void playLowBatteryTone();
 void playWifiTone(bool on);
+void playTick();                     // short blip: BOOT-button countdown
+void playResetTone();                // rising sweep: Wi-Fi name and password reset
 bool busy();                         // a sound or tone is playing
 uint32_t finishedCount();            // increments every time a sound finishes (or fails to start)
 int lastTrack();
@@ -241,7 +249,24 @@ String homeIp();                      // address on the home network ("" if not 
 bool uploadBusy();                    // a firmware or sound file upload is in progress
 void beat(const char *phase = nullptr);  // "the web task is still working" (long jobs call it); phase = what it's doing
 void watchdog(unsigned long now);     // control loop: restart if the web page has stopped being served (see web.cpp)
+void restartAp();                     // apply a new network name or password now (and turn Wi-Fi on)
 }  // namespace web
+
+// ============================================================================
+// CLOCK and QUIET HOURS (clock.cpp). Time comes from home Wi-Fi (NTP) or from
+// the phone that opens the page; it survives restarts but not power-off.
+// ============================================================================
+namespace clk {
+void begin();                         // after settingsLoad: apply the time zone
+void applyTz();                       // after the tz setting changes
+void fromPhone(int64_t epochMs, const String &tz);   // web task: the page sends the phone's clock
+void ntpStart();                      // web task: home Wi-Fi connected
+bool valid();                         // the time is known
+int quietState();                     // 0 = not quiet (or quiet hours off), 1 = quiet now, -1 = quiet hours on but the time isn't known
+inline bool quiet() { return quietState() == 1; }
+String hhmm();                        // local time "21:58", "" if unknown
+const char *source();                 // "home Wi-Fi", "phone" or ""
+}  // namespace clk
 
 // ============================================================================
 // ANIMATIONS (blocks built on the web page, /animations/*.txt on the SD card;

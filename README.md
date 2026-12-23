@@ -17,6 +17,10 @@ Firmware for the AstroCore Pro v2 board (ESP32-S3). It keeps the v1.8 controls a
 - **Volume up / down / mute** (10 levels) on the page and the transmitter, and **any MP3** as the startup and mode-change sounds.
 - **Manage the SD card from your phone:** upload, rename and delete sounds without taking the card out.
 - **Home Wi-Fi:** pick your home network from a list and join it too, so the page opens from any phone or computer at home. It's saved only once it connects.
+- **First-run setup:** the first time the app opens, a few screens walk through naming the droid, the dome servo, a sound test, home Wi-Fi and quiet hours.
+- **Name your droid:** the name shows at the top of the app and becomes the droid's Wi-Fi network name.
+- **Quiet hours:** no random sounds at night, while the dome keeps moving.
+- **Forgot the Wi-Fi password?** Hold BOOT for 10 seconds to put it back to `astrocore`.
 
 ## 1. First-time setup (once, over USB)
 
@@ -76,7 +80,7 @@ Any MP3 bitrate or sample rate works, mono or stereo. FAT32-formatted cards up t
 | CH3 long press (about 1 s, then release) | **Mute on/off**. A descending bloop confirms mute, an upward sweep unmute. Volume up or down also unmutes |
 | CH5 hold left/right | 180°/270° servo: dome to the left/right endpoint (same arming gate as v1.8). Continuous servo: spins that way while held, ramps to a stop on release. |
 | CH5 double click | Center the dome (manual mode, 180°/270° servo only) |
-| BOOT button | Wi-Fi on/off |
+| BOOT button | Press: Wi-Fi on/off. **Hold 10 s:** Wi-Fi name and password back to the defaults (below) |
 | CH4 IN | Available for OUT2/OUT3 to follow (Settings → Outputs), or for a motion sensor (section 6) |
 | Wi-Fi page, Remote card | Everything above without a transmitter (section 5) |
 
@@ -86,6 +90,9 @@ Any MP3 bitrate or sample rate works, mono or stereo. FAT32-formatted cards up t
 - Slow blink: receiver signal lost (only shown if a receiver was working since power-up, so app-only droids don't blink)
 - Double blink: low battery
 - Fast blink: SD card or sounds missing
+- Flicker: BOOT held for more than 3 seconds (Wi-Fi reset coming)
+
+**Forgot the Wi-Fi password?** Hold **BOOT** for 10 seconds. After 3 seconds the STAT LED flickers and the speaker ticks once a second; at 10 seconds a rising sweep plays and the droid's Wi-Fi comes back on with password **astrocore**, under the droid's name (or AstroCore-XXXX if it has none). Nothing else changes: servo, sounds, home Wi-Fi and every other setting are kept. Let go before 10 seconds to cancel. The reset is noted in Diagnostics → Saved events.
 
 ## 4. Dome servo type
 
@@ -160,8 +167,23 @@ If you turn personality mode on yourself, the sensor won't end it. If you turn i
 
 ## 7. Wi-Fi settings page
 
-1. Turn Wi-Fi on (it's on for 10 minutes after power-up by default) and join the network **AstroCore-XXXX** with password **astrocore**.
+1. Turn Wi-Fi on (it's on for 10 minutes after power-up by default) and join the network **AstroCore-XXXX** (or your droid's name, once you've named it) with password **astrocore**.
 2. The page usually opens by itself. If it doesn't, browse to **http://192.168.4.1** or **http://astrocore.local**.
+
+**First-run setup.** On a new board (or after **Restore defaults**), the app opens with a short setup, six screens with a Back button and **Skip setup** on each:
+1. **Name:** the droid's name. It shows at the top of the app and in the browser tab, and becomes the Wi-Fi network name (unless you've set a different one under Settings → Wi-Fi).
+2. **Dome servo:** pick 180°, 270°, 360° positional or continuous rotation, then set it up right there: the calibration slider and Save as center / endpoint buttons for a positional servo, or Hold stop pulse with ±1/±5 µs nudges for a continuous one. A tick box reverses the direction.
+3. **Sound:** shows how many sounds are on the SD card (or that there's no card), with Play a sound and volume buttons.
+4. **Home Wi-Fi** (optional): the Home Wi-Fi card, the same as on its own screen.
+5. **Quiet hours** (optional, below).
+6. **All set:** a summary. If the name changes the Wi-Fi network name, **Switch now** restarts the droid's Wi-Fi under the new name (your phone disconnects: join the new network, same password); otherwise it changes at the next restart.
+
+Boards that were already set up before this firmware skip it. Run it again any time with **Run first-run setup** on the Settings card.
+
+**Quiet hours** (Settings → Quiet hours). Between the two hours you pick (10 pm to 7 am to start with), personality mode keeps moving the dome but plays no random sounds and no animations, motion wakes the droid without the wake sound, and the startup sound is skipped (for a restart at night). Sounds and animations you play yourself, and the low-battery beep, still play. The Status card shows *Quiet hours until 7 am* while they're on.
+- **The clock.** The board has no battery-backed clock. It gets the time from the internet when it's on your home Wi-Fi, or from your phone or computer every time it opens the app (the page sends its clock and time zone, so daylight saving is handled). The time survives a restart, but not switching the power off.
+- If the droid doesn't know the time yet (just switched on, no home Wi-Fi, no phone connected), quiet hours can't apply, and the Status card says *Quiet hours: time not known yet*. Opening the app fixes that.
+- The same hour in **From** and **Until** means quiet hours never start. The time zone setting fills itself in; you don't need to touch it.
 
 **On phones:** the page works in any phone browser from about 2017 on (iPhone iOS 11+, Android Chrome 58+).
 - It usually opens in the phone's "sign in to network" pop-up. Everything works there except, sometimes, downloading the settings file and uploading firmware. For those, close the pop-up and open **http://192.168.4.1** in Safari or Chrome.
@@ -288,6 +310,7 @@ Saved settings are kept through firmware updates. A setting added by a newer fir
 - Wi-Fi name, password and timeout
 - Motion sensor input, signal polarity, hold time and power-up state
 - How often personality mode plays one of your animations
+- Droid name (`droidName`), quiet hours (`quietOn`, `quietFrom`, `quietUntil` as hours 0–23) and time zone (`tz`, a POSIX rule such as `STD6DST5,M3.2.0,M11.1.0`, set by the app)
 
 ## 9. Updating firmware later
 
@@ -338,6 +361,7 @@ The ESP32 keeps the previous firmware in a second slot, so an interrupted update
 | `settings.cpp` | Settings list, flash storage, SD file import |
 | `anim.cpp` | Animations: file format, checking and loading (played by `control.cpp`) |
 | `diag.cpp` | Diagnostics: restart history, the log kept through restarts, crash details |
+| `clock.cpp` | Clock (from home Wi-Fi or the phone) and quiet hours |
 | `favorites.cpp` | Favorite sounds list (`/favorites.txt`) and the SD file list for the page |
 | `sdfiles.cpp` | SD card file manager: list, upload files or a folder, rename, delete, new folder |
 | `storage.cpp` | Mounts the SD card (4-bit, with a 1-bit fallback) |

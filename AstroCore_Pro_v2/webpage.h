@@ -77,6 +77,27 @@ summary::marker{color:var(--accent)}
 .note{font-size:13px;color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--well);color:var(--ink);border:1px solid var(--accent);box-shadow:0 0 18px var(--glow);padding:9px 16px;border-radius:5px;font:13px var(--mono);opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 #toast.show{opacity:1}
+#toast{z-index:60}
+/* first-run setup */
+.wiz{position:fixed;inset:0;z-index:50;background:var(--bay) radial-gradient(rgba(140,170,220,.07) 1px,transparent 1.2px) 0 0/22px 22px;overflow:auto}
+.wizIn{max-width:600px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+.wizTop{display:flex;align-items:center;gap:12px}
+.wizDots{display:flex;gap:5px;flex:1}.wizDots i{height:4px;flex:1;max-width:44px;border-radius:2px;background:#1E3563}.wizDots i.on{background:var(--accent);box-shadow:0 0 6px var(--glow)}
+.wizSkip{background:none;border:0;box-shadow:none;color:var(--muted);padding:6px 2px;font-weight:400;text-decoration:underline}
+.wiz h2{font:700 19px/1.25 var(--mono);margin:4px 0 0}
+.wizBody{display:flex;flex-direction:column;gap:12px}
+.wizBody p{margin:0}
+.wiz .card{background:none;border:0;padding:0;box-shadow:none}.wiz .card>h2{display:none}
+.wiz .card::after,.wiz h2::after{display:none}#wzDome .card>p.note{display:none}.wizBox b{white-space:nowrap}
+.wizNav{display:flex;gap:10px;margin-top:auto;padding-top:8px}.wizNav .pri{margin-left:auto;min-width:120px}
+.choice{display:grid;gap:8px}
+.choice button{text-align:left;padding:11px 14px;display:flex;flex-direction:column;gap:3px}
+.choice button small{font:400 12.5px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--muted)}
+.choice button.on small{color:#0D2350}
+.wizBox{padding:12px 14px;background:var(--well);border:1px solid var(--seam);border-radius:5px}
+.wizBox.warn{border-color:var(--warn)}
+.wizList{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.wizList dt{color:var(--muted)}.wizList dd{margin:0;font-family:var(--mono);min-width:0;overflow-wrap:anywhere}
 progress{width:100%;height:10px;accent-color:var(--accent)}
 :focus-visible{outline:2px solid #8FB8FF;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -418,7 +439,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  <div id="plist"></div>
 </div>
 
-<section class="card pos" data-sec="settings"><h2>Dome calibration</h2>
+<section class="card pos" id="calCard" data-sec="settings"><h2>Dome calibration</h2>
  <p class="note" style="margin:0 0 8px">Drag to move the dome (this turns personality mode off). When it points where you want, save that spot as an endpoint or the center.</p>
  <div class="row"><input type="range" id="deg" min="0" max="360" value="135" oninput="degOut.textContent=this.value+'°';jog(this.value)" style="flex:1;min-width:200px"><b id="degOut" style="width:52px;text-align:right">135°</b></div>
  <div class="row" style="margin-top:10px">
@@ -431,7 +452,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  </div>
 </section>
 
-<section class="card cr" data-sec="settings" hidden><h2>Dome test (continuous rotation)</h2>
+<section class="card cr" id="crCard" data-sec="settings" hidden><h2>Dome test (continuous rotation)</h2>
  <p class="note" style="margin:0 0 8px">Each spin runs for 2 seconds at the speed below (this turns personality mode off). Use <b>Hold stop pulse</b> to set the stop pulse: adjust it in Settings until the dome doesn't creep.</p>
  <div class="row"><span class="note">Speed</span><input type="range" id="spd" min="5" max="100" value="40" oninput="spdOut.textContent=this.value+'%'" style="flex:1;min-width:160px"><b id="spdOut" style="width:52px;text-align:right">40%</b></div>
  <div class="row" style="margin-top:10px">
@@ -458,6 +479,7 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  <p class="note" style="margin:0 0 6px">Changes take effect and are saved as soon as you make them. Wi-Fi name and password changes apply after a restart.</p>
  <div class="sgw"><div class="sgl" id="sgl" aria-label="Setting groups"></div><div id="settings">Loading…</div></div>
  <div class="row" style="margin-top:12px">
+  <button onclick="wizOpen()">Run first-run setup</button>
   <a class="btn" href="/settings.txt">Download settings file</a>
   <button onclick="defaults()">Restore defaults</button>
  </div>
@@ -486,6 +508,14 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
  <div class="row" style="margin-top:10px"><button onclick="if(confirmBox('Restart the board?'))cmd('reboot')">Restart board</button><a class="btn" href="/api/log" target="_blank">View log</a></div>
 </section>
 </main>
+<div id="wiz" class="wiz" hidden role="dialog" aria-modal="true" aria-labelledby="wizT">
+ <div class="wizIn">
+  <div class="wizTop"><div class="wizDots" id="wizDots" aria-hidden="true"></div><span class="note" id="wizN"></span><button class="wizSkip" id="wizSkip" onclick="wizSkip()">Skip setup</button></div>
+  <h2 id="wizT" tabindex="-1"></h2>
+  <div class="wizBody" id="wizBody"></div>
+  <div class="wizNav"><button id="wizBack" onclick="wizGo(-1)">Back</button><button class="pri" id="wizNext" onclick="wizGo(1)">Next</button></div>
+ </div>
+</div>
 <div id="toast" role="status"></div>
 <script>
 let S={},schema=[],jogT=0;
@@ -772,6 +802,7 @@ async function poll(){
  try{
   const s=await (await fetch('/api/status')).json();S=s;S.down=false;
   $('ver').textContent='firmware '+s.fw;
+  nameShow(s.name);
   $('vin').textContent=s.vin<4.5?'USB':s.vin.toFixed(1)+' V';
   $('mode').textContent=s.personality?(s.motionLeft>=0?'Motion':'Personality'):(s.motionInput&&s.motionMode?'Watching':'Manual');
   domeGauge(s);
@@ -804,10 +835,14 @@ async function poll(){
   else if(s.homeState==='connecting')c.push(`<span class="chip">Joining ${esc(s.homeSsid)}…</span>`);
   else if(s.homeState==='trying')c.push(`<span class="chip">Trying ${esc(s.trySsid)}…</span>`);
   else if(s.homeState==='failed')c.push(`<span class="chip warn">Home Wi-Fi not found</span>`);
+  if(s.quietOn&&s.quiet===1)c.push(`<span class="chip">Quiet hours until ${hourLbl(s.quietUntil)}</span>`);
+  else if(s.quietOn&&s.quiet===-1)c.push('<span class="chip warn" title="Open this page from a phone, or join home Wi-Fi, so the droid knows the time">Quiet hours: time not known yet</span>');
   if(DG&&DG.restarts&&DG.restarts[0]&&dgBad(DG.restarts[0].code))c.push(`<a class="chip warn" href="#diagCard" onclick="$('dgDet').open=true" style="text-decoration:none">Unexpected restart: ${esc(DG.restarts[0].reason)}</a>`);
   animStatus(s);
   homeBox(s);
   $('chips').innerHTML=c.join('');
+  if(!wizAsked&&s.setupDone===false){wizAsked=true;wizOpen()}
+  if(W)wizLive(s);
  }catch(e){S.down=true;$('chips').innerHTML='<span class="chip bad">Board not responding</span>'}
 }
 // ---- animations: blocks on the page, /animations/*.txt on the SD card, played by the board ----
@@ -1314,7 +1349,115 @@ function upload(){
  x.onerror=()=>toast('Upload interrupted');
  x.open('POST','/update');x.send(fd);
 }
-loadSettings();loadFavs();sdLoad();poll();setInterval(poll,800);updLoad();dgLoad();
+// ---- droid name ----
+function nameShow(n){const h=document.querySelector('header h1'),t=n||'AstroCore Pro v2';if(h.textContent!==t){h.textContent=t;document.title=n?n+' · AstroCore':'AstroCore Pro v2'}}
+// ---- clock: the board has no clock of its own, so the page sends the phone's time and time zone ----
+// The time zone goes as a POSIX rule (what the ESP32 understands), worked out from this year's daylight-saving changes.
+function posixTz(){
+ const y=new Date().getFullYear(),HR=3600000,f=m=>{const a=Math.abs(m),h=Math.floor(a/60),r=a%60;return (m<0?'-':'')+h+(r?':'+String(r).padStart(2,'0'):'')};
+ const t0=Date.UTC(y,0,1),t1=Date.UTC(y+1,0,1),ch=[];let off=new Date(t0).getTimezoneOffset();
+ for(let t=t0+HR/2;t<t1;t+=HR/2){const o=new Date(t).getTimezoneOffset();if(o!==off){ch.push({t,from:off,to:o});off=o}}   // half-hour steps: some zones change on the half hour
+ if(ch.length!==2)return 'STD'+f(new Date().getTimezoneOffset());
+ const std=Math.max(ch[0].from,ch[0].to),dst=Math.min(ch[0].from,ch[0].to);
+ const rule=c=>{const d=new Date(c.t-c.from*60000),m=d.getUTCMonth()+1,day=d.getUTCDate(),dim=new Date(Date.UTC(d.getUTCFullYear(),m,0)).getUTCDate();
+  const w=day+7>dim?5:Math.ceil(day/7),mins=d.getUTCHours()*60+d.getUTCMinutes();
+  return 'M'+m+'.'+w+'.'+d.getUTCDay()+(mins===120?'':'/'+Math.floor(mins/60)+(mins%60?':'+String(mins%60).padStart(2,'0'):''))};
+ return 'STD'+f(std)+'DST'+f(dst)+','+rule(ch.find(c=>c.to===dst))+','+rule(ch.find(c=>c.to===std));
+}
+function sendClock(){let tz='';try{tz=posixTz()}catch(e){}post('/api/clock',{t:Date.now(),tz}).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sendClock()});
+function hourLbl(h){h=+h;return h===0?'12 am':h===12?'12 pm':(h%12)+(h<12?' am':' pm')}
+// ---- first-run setup: name, dome, sound, home Wi-Fi, quiet hours ----
+// It reuses the page's own cards (dome calibration or test, home Wi-Fi): they move into the setup screen and back.
+let W=null,wizAsked=false;
+const SERVO_CH=[[0,'180° servo','Turns half a circle. The most common hobby servo.'],[1,'270° servo','Turns three quarters of a circle.'],
+ [3,'360° servo (positional)','Goes to any angle in a full circle and holds it, for example the Feetech FT6335M.'],
+ [2,'Continuous rotation','Spins at a speed but can\'t hold an angle. Its name often ends in R, like FS5106R.']];
+const WIZ=[
+ {t:'Welcome! What\'s your droid called?',body:()=>`<p>A couple of minutes and your droid is ready. You can skip any step, and change everything later in Settings.</p>
+  <div class="field"><label for="wzName">Droid name</label><input id="wzName" maxlength="32" placeholder="R2-D2" autocomplete="off" value="${esc(sv2('droidName'))}" oninput="wizNameHint()"></div>
+  <p class="note" id="wzNameHint"></p>`,
+  enter:()=>wizNameHint(),
+  leave:async()=>{const v=$('wzName').value.trim();if(v!==sv2('droidName')&&!await wizSet({droidName:v}))return false;return true}},
+ {t:'Which dome servo do you have?',body:()=>`<div class="choice" id="wzServo">${SERVO_CH.map(([v,l,d])=>`<button data-v="${v}" onclick="wizServo(${v})" aria-pressed="false">${l}<small>${d}</small></button>`).join('')}</div>
+  <div id="wzDome"></div>`,
+  enter:()=>{wizServoShow();wizMove('calCard','wzDome');wizMove('crCard','wzDome');wizMoveHint()},
+  leave:async()=>{post('/api/cmd',{c:'spin',n:0}).catch(()=>{});return true}},
+ {t:'Test the sound',body:()=>`<div id="wzSnd"></div>
+  <div class="row"><button class="pri" onclick="cmd('random')">Play a sound</button><button onclick="cmd('stop')">Stop</button></div>
+  <div class="row"><span class="note" style="min-width:70px">Volume</span><button onclick="cmd('vol',-1)" aria-label="Volume down">−</button><b id="wzVol" style="font-family:var(--mono);min-width:64px;text-align:center">–</b><button onclick="cmd('vol',1)" aria-label="Volume up">+</button></div>
+  <p class="note">Speaker wired to SPEAKER on the board, 4–8 Ω. The volume you leave it at is where it starts next time.</p>`},
+ {t:'Join your home Wi-Fi?',opt:true,body:()=>`<p>Optional. On your home Wi-Fi the app opens from any phone or computer in the house, the droid can check for firmware updates, and it keeps its clock right for quiet hours.</p><div id="wzHome"></div>`,
+  enter:()=>wizMove('homeCard','wzHome')},
+ {t:'Quiet hours?',opt:true,body:()=>`<p>Optional. During quiet hours personality mode keeps moving the dome but plays no random sounds, motion doesn't play a wake sound, and there's no startup sound. Anything you play yourself still plays.</p>
+  <label class="row" style="flex-wrap:nowrap;font-size:15px"><input type="checkbox" id="wzQOn" ${sv2('quietOn')==1?'checked':''}>Turn on quiet hours</label>
+  <div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1"><label for="wzQF">From</label>${hourSel('wzQF',sv2('quietFrom'))}</div><div class="field" style="flex:1"><label for="wzQU">Until</label>${hourSel('wzQU',sv2('quietUntil'))}</div></div>
+  <p class="note" id="wzClock"></p>`,
+  leave:async()=>{const d={quietOn:$('wzQOn').checked?1:0,quietFrom:$('wzQF').value,quietUntil:$('wzQU').value};
+   if(d.quietOn==sv2('quietOn')&&d.quietFrom==sv2('quietFrom')&&d.quietUntil==sv2('quietUntil'))return true;return wizSet(d)}},
+ {t:'All set',last:true,body:()=>`<dl class="wizList" id="wzSum"></dl><div id="wzAp"></div>
+  <p class="note">Change any of this in Settings, where you can also run this setup again. The droid's Wi-Fi turns off 10 minutes after nobody's connected: press BOOT on the board, or triple-click CH3, to turn it back on.</p>`,
+  enter:()=>wizSummary()}
+];
+function sv2(k){const d=schema.find(e=>e.key===k);return d?d.value:''}
+function hourSel(id,v){return `<select id="${id}">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h==v?'selected':''}>${hourLbl(h)}</option>`).join('')}</select>`}
+async function wizSet(d){const r=await post('/api/set',d);if(!r.ok){toast(r.error||'Not saved');return false}await loadSettings();return true}
+function wizMove(id,to){const e=$(id),t=$(to);if(!e||!t)return;if(!W.moved.some(m=>m.e===e))W.moved.push({e,p:e.parentNode,n:e.nextSibling});t.appendChild(e)}
+function wizRestore(){if(!W)return;W.moved.reverse().forEach(m=>m.p.insertBefore(m.e,m.n));W.moved=[]}
+function wizOpen(){
+ if(!schema.length){setTimeout(wizOpen,500);return}
+ closePicker();W={i:0,moved:[]};$('wiz').hidden=false;document.body.style.overflow='hidden';wizShow();
+}
+function wizClose(){wizRestore();W=null;$('wiz').hidden=true;document.body.style.overflow='';applyServoType()}
+function wizShow(){
+ wizRestore();
+ const st=WIZ[W.i];
+ $('wizDots').innerHTML=WIZ.map((_,i)=>`<i class="${i<=W.i?'on':''}"></i>`).join('');
+ $('wizN').textContent=(W.i+1)+' of '+WIZ.length;
+ $('wizT').textContent=st.t;$('wizBody').innerHTML=st.body();
+ $('wizBack').hidden=W.i===0;$('wizSkip').hidden=!!st.last;
+ $('wizNext').textContent=st.last?'Finish':st.opt?'Next':'Next';
+ if(st.enter)st.enter();
+ if(S.fw)wizLive(S);
+ $('wiz').scrollTop=0;$('wizT').focus({preventScroll:true});
+}
+async function wizGo(d){
+ if(!W||W.busy)return;const st=WIZ[W.i];
+ if(d>0&&st.leave){W.busy=true;let ok=false;try{ok=await st.leave()}catch(e){}W.busy=false;if(!ok)return}
+ if(d>0&&st.last){await wizFinish();return}
+ W.i=Math.max(0,Math.min(WIZ.length-1,W.i+d));wizShow();
+}
+async function wizFinish(){const r=await post('/api/set',{setupDone:1});if(!r.ok){toast('Could not save');return}await loadSettings();wizClose();toast('Setup finished')}
+async function wizSkip(){await post('/api/set',{setupDone:1}).catch(()=>{});await loadSettings();wizClose();toast('Setup skipped. Run it any time from Settings')}
+function wizNameHint(){const v=$('wzName').value.trim(),ws=sv2('wifiSsid');$('wzNameHint').textContent=ws?`Shown at the top of the app. The droid's Wi-Fi keeps its own name, ${ws} (set under Settings → Wi-Fi).`:v?`Shown at the top of the app, and the droid's Wi-Fi network will be called ${v}.`:'Shown at the top of the app, and used as the droid\'s Wi-Fi network name. Leave it blank to keep '+(S.apSsid||'AstroCore-XXXX')+'.'}
+function wizServoShow(){const t=+sv2('servoType');document.querySelectorAll('#wzServo button').forEach(b=>{const on=+b.dataset.v===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+async function wizServo(v){if(v!==+sv2('servoType')&&!await wizSet({servoType:v}))return;wizServoShow();wizMoveHint()}
+function wizMoveHint(){
+ const cr=+sv2('servoType')===2,el=$('wzDome');let h=el.querySelector('.wzh');if(!h){h=document.createElement('div');h.className='wzh';el.prepend(h)}
+ h.innerHTML=(cr?`<p class="note">Press <b>Hold stop pulse</b> below. If the dome creeps while it holds, nudge the stop pulse until it stands still:</p>
+  <div class="row" style="margin:8px 0 12px"><button onclick="wizStop(-5)">−5</button><button onclick="wizStop(-1)">−1</button><b id="wzStop" style="font-family:var(--mono);min-width:80px;text-align:center">${sv2('crStopUs')} µs</b><button onclick="wizStop(1)">+1</button><button onclick="wizStop(5)">+5</button></div>`
+  :`<p class="note">Drag the slider to move the dome. Save the spot where it faces forward as the center, then how far it may turn each way as the left and right endpoints.</p>`)+
+  `<label class="row" style="flex-wrap:nowrap;margin:0 0 10px"><input type="checkbox" id="wzRev" ${sv2('reverse')==1?'checked':''} onchange="wizSet({reverse:this.checked?1:0})">The dome turns the wrong way (reverse)</label>`;
+}
+async function wizStop(d){const v=Math.max(1300,Math.min(1700,+sv2('crStopUs')+d));if(await wizSet({crStopUs:v})){$('wzStop').textContent=v+' µs';post('/api/cmd',{c:'spin',n:0,ms:10000})}}
+function wizLive(s){
+ const e=$('wzSnd');if(e)e.innerHTML=s.sd?`<div class="wizBox">${s.tracks} sounds found on the SD card.</div>`:`<div class="wizBox warn">No SD card found. Push the card that came with the board into the slot until it clicks.</div>`;
+ const v=$('wzVol');if(v)v.textContent=s.muted?'Muted':s.volLevel+' / 10';
+ const c=$('wzClock');if(c)c.textContent=s.clock?`The droid's clock says ${s.clock}${s.clockFrom?' (from '+s.clockFrom+')':''}.`:'The droid doesn\'t know the time yet.';
+}
+function wizSummary(){
+ const t=+sv2('servoType'),sv=(SERVO_CH.find(x=>x[0]===t)||[0,''])[1];
+ const rows=[['Name',sv2('droidName')||'None'],['Dome servo',sv],['Sounds',S.sd?S.tracks+' on the SD card':'No SD card'],
+  ['Home Wi-Fi',S.homeState==='connected'?S.homeSsid:S.homeSsid?S.homeSsid+' (not connected)':'Not set up'],
+  ['Quiet hours',sv2('quietOn')==1?hourLbl(sv2('quietFrom'))+' to '+hourLbl(sv2('quietUntil')):'Off']];
+ $('wzSum').innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+ const ap=$('wzAp');
+ if(S.apNext&&S.apSsid&&S.apNext!==S.apSsid)ap.innerHTML=`<div class="wizBox"><p>The droid's Wi-Fi network will be called <b>${esc(S.apNext)}</b> (same password) from its next restart.</p>
+  <div class="row" style="margin-top:10px"><button onclick="wizApNow()">Switch now</button></div><p class="note" style="margin-top:8px">Your phone disconnects: join ${esc(S.apNext)} and open the app again.</p></div>`;
+ else ap.innerHTML='';
+}
+async function wizApNow(){await post('/api/set',{setupDone:1}).catch(()=>{});await post('/api/wifi/restart').catch(()=>{});toast('Switching. Join '+S.apNext+' and open the app again')}
+loadSettings();loadFavs();sdLoad();poll();setInterval(poll,800);updLoad();dgLoad();sendClock();
 
 // ---- tablets and opened foldables: menu on the left, one section at a time ----
 // Personality button: after a tap it rests for 1.5 s, so a double tap can't switch the mode straight back

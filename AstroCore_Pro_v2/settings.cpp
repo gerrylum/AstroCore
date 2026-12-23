@@ -80,6 +80,13 @@ void settingsDefaults(Settings &s) {
   strcpy(s.wifiPass, "astrocore");
   s.homeSsid[0] = 0;
   s.homePass[0] = 0;
+  // Droid, setup, quiet hours
+  s.droidName[0] = 0;
+  s.setupDone = 0;
+  s.quietOn = 0;
+  s.quietFrom = 22;
+  s.quietUntil = 7;
+  s.tz[0] = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -102,7 +109,9 @@ static const uint8_t V_POS = 1 | 2 | 8, V_CR = 4;
 
 #define OFF(f) offsetof(Settings, f)
 static const SDesc DESC[] = {
-  // servoType must stay first: changing it loads presets, and the lines after it in a settings file override them.
+  {"droidName", "Droid", "Droid name", T_STR, OFF(droidName), 0, 32, nullptr, "Shown at the top of this page, and used as the droid's Wi-Fi network name unless you set a different one under Wi-Fi. Blank = AstroCore-XXXX. The network name changes after a restart."},
+  {"setupDone", "Droid", "First-run setup done", T_BOOL, OFF(setupDone), 0, 1, nullptr, nullptr, 0},
+  // servoType must come before the other servo settings: changing it loads presets, and the lines after it in a settings file override them.
   {"servoType", "Dome servo (OUT1)", "Servo type", T_ENUM, OFF(servoType), 0, 3, "180° servo|270° servo|Continuous rotation|360° servo (positional)", "Changing this loads suitable values for the settings below. Check them afterwards. A 360° positional servo goes to an angle anywhere in a full circle; a continuous rotation servo only spins."},
   {"servoMinUs", "Dome servo (OUT1)", "Pulse at 0° (µs)", T_INT, OFF(servoMinUs), 400, 2600, nullptr, "Most current 180°, 270° and 360° servos use 500. Some older 180° servos use 1000.", V_POS},
   {"servoMaxUs", "Dome servo (OUT1)", "Pulse at full travel (µs)", T_INT, OFF(servoMaxUs), 400, 2600, nullptr, "Most current servos use 2500. Some older 180° servos use 2000.", V_POS},
@@ -140,6 +149,10 @@ static const SDesc DESC[] = {
   {"motionModeAtStart", "Motion sensor", "Motion sensor mode on at power-up", T_BOOL, OFF(motionModeAtStart), 0, 1, nullptr, "Turn it on or off any time from the Remote card on this page."},
   {"motionWakeSound", "Motion sensor", "Play a sound when motion wakes the droid", T_BOOL, OFF(motionWakeSound), 0, 1, nullptr, "Off: motion starts personality mode silently. On: it plays the wake sound below first."},
   {"motionWakeSoundFile", "Motion sensor", "Wake sound", T_FILE, OFF(motionWakeSoundFile), 0, 159, nullptr, "Plays when motion starts personality mode, if the setting above is on. Choose any MP3 on the SD card."},
+  {"quietOn", "Quiet hours", "Quiet hours", T_BOOL, OFF(quietOn), 0, 1, nullptr, "During these hours: no random sounds in personality mode (the dome still moves), no animations in personality mode, no motion wake sound and no startup sound. Sounds you play yourself still play. The droid gets the time from your home Wi-Fi, or from your phone each time it opens this page."},
+  {"quietFrom", "Quiet hours", "From", T_ENUM, OFF(quietFrom), 0, 23, "12 am|1 am|2 am|3 am|4 am|5 am|6 am|7 am|8 am|9 am|10 am|11 am|12 pm|1 pm|2 pm|3 pm|4 pm|5 pm|6 pm|7 pm|8 pm|9 pm|10 pm|11 pm", nullptr},
+  {"quietUntil", "Quiet hours", "Until", T_ENUM, OFF(quietUntil), 0, 23, "12 am|1 am|2 am|3 am|4 am|5 am|6 am|7 am|8 am|9 am|10 am|11 am|12 pm|1 pm|2 pm|3 pm|4 pm|5 pm|6 pm|7 pm|8 pm|9 pm|10 pm|11 pm", "The same hour in both = quiet hours never start."},
+  {"tz", "Quiet hours", "Time zone", T_STR, OFF(tz), 0, 47, nullptr, "Set automatically from your phone or computer when it opens this page."},
   {"volStartLevel", "Sound", "Volume at power-up (1-10)", T_INT, OFF(volStartLevel), 1, 10, nullptr, "Follows the last volume you set, so the droid starts at the volume it was turned off at. Mute isn't remembered."},
   {"volMaxPct", "Sound", "Loudness at volume 10 (%)", T_INT, OFF(volMaxPct), 10, 100, nullptr, "The 10 volume levels are spread evenly up to this. 80 is about as loud as the v1.8 board's loudest step."},
   {"startupSoundFile", "Sound", "Startup sound", T_FILE, OFF(startupSoundFile), 0, 159, nullptr, "Plays at power-up. Choose any MP3 on the SD card, or no sound."},
@@ -154,7 +167,7 @@ static const SDesc DESC[] = {
   {"lowBattV", "Battery", "Low battery warning (V)", T_FLOAT, OFF(lowBattV), 0, 15, nullptr, "0 = off. 3S LiPo: 10.5. 12 V lead-acid: 11.5. Ends personality mode and beeps every minute."},
   {"wifiEnabled", "Wi-Fi", "Wi-Fi at power-up", T_BOOL, OFF(wifiEnabled), 0, 1, nullptr, "Triple-click CH3 or press BOOT to turn Wi-Fi on later."},
   {"wifiTimeoutMin", "Wi-Fi", "Turn off after (minutes, nobody connected)", T_INT, OFF(wifiTimeoutMin), 0, 240, nullptr, "0 = stay on. Turning it off avoids any interference with 2.4 GHz radios."},
-  {"wifiSsid", "Wi-Fi", "Network name", T_STR, OFF(wifiSsid), 0, 32, nullptr, "Blank = AstroCore-XXXX."},
+  {"wifiSsid", "Wi-Fi", "Network name", T_STR, OFF(wifiSsid), 0, 32, nullptr, "Blank = the droid's name (Droid settings), or AstroCore-XXXX if it has none. Forgot the password? Hold BOOT on the board for 10 seconds to put both back."},
   {"wifiPass", "Wi-Fi", "Password (8+ characters)", T_PASS, OFF(wifiPass), 8, 64, nullptr, nullptr},
   {"homeSsid", "Home Wi-Fi", "Home network name", T_STR, OFF(homeSsid), 0, 32, nullptr, "Join your home Wi-Fi as well, so the page opens from any phone or computer on it. 2.4 GHz networks only. Leave blank to use only the droid's own network."},
   {"homePass", "Home Wi-Fi", "Home network password", T_PASS, OFF(homePass), 8, 64, nullptr, "Kept on the board. It's never shown or put in the settings file."},
@@ -314,6 +327,8 @@ bool settingsLoad() {
   String log;
   int n = settingsImportText(text, &log);
   if (log.length()) logf("Stored settings skipped:\n%s", log.c_str());
+  // A board that was set up before first-run setup existed (1.0.5 and earlier) skips it.
+  if (n > 0 && !text.startsWith("setupDone=") && text.indexOf("\nsetupDone=") < 0) S.setupDone = 1;
   return n > 0;
 }
 

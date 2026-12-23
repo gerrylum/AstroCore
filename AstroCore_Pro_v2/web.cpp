@@ -22,6 +22,9 @@ volatile unsigned long webBeatMs = 0;
 volatile const char *webPhase = "starting";
 const unsigned long WEB_FROZEN_MS = 45000;
 String apSsid;
+String apDefault;                      // AstroCore-XXXX from the chip ID
+volatile bool apRestart = false;       // restartAp(): new name or password
+String apNameNow() { return S.wifiSsid[0] ? String(S.wifiSsid) : S.droidName[0] ? String(S.droidName) : apDefault; }
 unsigned long lastClientMs = 0;
 volatile bool uploading = false;
 
@@ -129,6 +132,11 @@ void handleStatus() {
   o += ",\"tryState\":\"" + String(TS[tryState]) + "\",\"trySsid\":" + jsonStr(trySsid) + ",\"tryWhy\":\"" + tryWhy + "\"";
   o += ",\"tryAge\":" + String(tryState == TR_OK || tryState == TR_FAILED ? (millis() - tryDoneMs) / 1000 : 0);
   o += ",\"apSsid\":" + jsonStr(apSsid) + ",\"apIp\":\"" + WiFi.softAPIP().toString() + "\"";
+  o += ",\"apNext\":" + jsonStr(apNameNow());       // the network name after the next restart
+  o += ",\"name\":" + jsonStr(S.droidName) + ",\"setupDone\":" + String(S.setupDone ? "true" : "false");
+  o += ",\"quietOn\":" + String(S.quietOn ? "true" : "false") + ",\"quiet\":" + String(clk::quietState());
+  o += ",\"quietFrom\":" + String(S.quietFrom) + ",\"quietUntil\":" + String(S.quietUntil);
+  o += ",\"clock\":\"" + clk::hhmm() + "\",\"clockFrom\":\"" + clk::source() + "\"";
   o += ",\"heap\":" + String(ESP.getFreeHeap());
   o += "}";
   sendJson(o);
@@ -146,6 +154,7 @@ void handleSet() {
     else { errs += err; errs += "; "; }
   }
   controlCommand(CMD_REAPPLY_OUTPUTS);
+  clk::applyTz();
   bool saved = n > 0 && settingsSave();                // page changes are kept straight away
   sendJson("{\"ok\":" + String(errs.length() ? "false" : "true") + ",\"applied\":" + String(n) + ",\"saved\":" + (saved ? "true" : "false") + ",\"error\":" + jsonStr(errs) + "}");
 }
@@ -313,6 +322,14 @@ void routes() {
     bool ok = updater::startInstall(&why);
     sendJson(ok ? String("{\"ok\":true}") : "{\"ok\":false,\"error\":" + jsonStr(why) + "}");
   });
+  server.on("/api/clock", HTTP_POST, [] {          // the page sends the phone's clock and time zone when it loads
+    clk::fromPhone((int64_t)atoll(server.arg("t").c_str()), server.arg("tz"));
+    sendJson("{\"ok\":true,\"clock\":\"" + clk::hhmm() + "\"}");
+  });
+  server.on("/api/wifi/restart", HTTP_POST, [] {   // apply a new network name now (the phone has to rejoin)
+    sendJson("{\"ok\":true,\"ssid\":" + jsonStr(apNameNow()) + "}");
+    apRestart = true;
+  });
   server.on("/api/home/connect", HTTP_POST, [] { homeKick = true; sendJson("{\"ok\":true}"); });
   // Home Wi-Fi setup: find networks, try one, forget the saved one
   server.on("/api/wifi/scan", HTTP_POST, [] {
@@ -466,6 +483,7 @@ void tryEnd(bool ok, const char *why, unsigned long now) {
     strlcpy(S.homePass, tryPass, sizeof(S.homePass));
     bool saved = settingsSave();
     homeState = H_CONNECTED;
+    clk::ntpStart();
     tryState = TR_OK;
     tryWhy = saved ? "" : "notsaved";
     logf("Home Wi-Fi: connected to %s and saved, http://%s or http://astrocore.local", trySsid, WiFi.localIP().toString().c_str());
@@ -501,6 +519,7 @@ void updateHome(unsigned long now) {
     case H_CONNECTING:
       if (WiFi.status() == WL_CONNECTED) {
         homeState = H_CONNECTED;
+        clk::ntpStart();
         logf("Home Wi-Fi: connected to %s, http://%s or http://astrocore.local", S.homeSsid, WiFi.localIP().toString().c_str());
       } else if (now - homeTryMs > HOME_CONNECT_MS) {
         logf("Home Wi-Fi: couldn't join %s (out of range or wrong password); retrying every few minutes", S.homeSsid);
@@ -544,6 +563,12 @@ void stopAp() {
 void webTask(void *) {
   for (;;) {
     anim::update();                            // personality mode asked for an animation
+    if (apRestart) {                           // new name or password: restart the droid's network with it
+      apRestart = false;
+      if (apOn) { server.handleClient(); vTaskDelay(pdMS_TO_TICKS(300)); stopAp(); }   // let the reply go out first
+      apSsid = apNameNow();
+      wantOn = true;
+    }
     if (wantOn && !apOn) startAp();
     if (!wantOn && apOn) stopAp();
     webBeatMs = millis();
@@ -575,7 +600,8 @@ void begin() {
   uint64_t mac = ESP.getEfuseMac();
   char def[24];
   snprintf(def, sizeof(def), "AstroCore-%02X%02X", (unsigned)((mac >> 32) & 0xFF), (unsigned)((mac >> 40) & 0xFF));
-  apSsid = strlen(S.wifiSsid) ? String(S.wifiSsid) : String(def);
+  apDefault = def;
+  apSsid = apNameNow();
   routes();
   WiFi.onEvent(onStaDisconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   wantOn = S.wifiEnabled != 0;
@@ -589,6 +615,7 @@ void begin() {
 }
 
 void setEnabled(bool on) { wantOn = on; }
+void restartAp() { apRestart = true; }
 bool enabled() { return wantOn; }
 int clients() { return apOn ? WiFi.softAPgetStationNum() : 0; }
 String ssid() { return apSsid; }

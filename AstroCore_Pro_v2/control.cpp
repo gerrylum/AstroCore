@@ -16,6 +16,9 @@ static const int TARGET_ARRIVE_DEG = 2;
 
 static const unsigned long CLICK_WINDOW_CH5_MS = 400;
 static const int CH5_CENTER_US = 1500;
+static const unsigned long BOOT_COUNTDOWN_MS = 3000;   // BOOT held this long: ticks and LED flicker start
+static const unsigned long BOOT_RESET_MS = 10000;      // BOOT held this long: Wi-Fi name and password reset
+static unsigned long bootDownMs = 0;                    // BOOT held since (0 = not held); also read by the LED
 static const int CH5_PRESS_THRESHOLD_US = 200;
 static const int CH5_RELEASE_THRESHOLD_US = 140;
 
@@ -333,6 +336,7 @@ static bool domeAtRest() {
 // PERSONALITY MODE
 // ============================================================================
 static bool persAnimRoll() {
+  if (clk::quiet()) return false;                     // animations may have sounds: none during quiet hours
   return S.persAnimPct > 0 && anim::personalityAvailable() && (int)(esp_random() % 100) < S.persAnimPct;
 }
 
@@ -452,6 +456,7 @@ static void updatePersonality(unsigned long now) {
     return;
   }
   if (inGuard || now < nextPersonalitySoundMs || audio::busy()) return;
+  if (clk::quiet()) return;                           // quiet hours: the dome keeps moving, no sounds
   if (!storage::soundsOk() || audio::randomCount() == 0) return;
   if (S.persSoundWaitForStop && !domeAtRest()) return;
 
@@ -584,7 +589,8 @@ static void updateBattery(unsigned long now) {
 
 static void updateLed(unsigned long now, bool rcLost) {
   uint32_t duty;
-  if (!storage::soundsOk() || audio::randomCount() == 0) duty = (now / 125) % 2 ? 255 : 0;                  // fast blink: SD card or sounds missing
+  if (bootDownMs && now - bootDownMs >= BOOT_COUNTDOWN_MS) duty = (now / 60) % 2 ? 255 : 0;                // flicker: BOOT held, Wi-Fi reset coming
+  else if (!storage::soundsOk() || audio::randomCount() == 0) duty = (now / 125) % 2 ? 255 : 0;             // fast blink: SD card or sounds missing
   else if (lowBattery) { uint32_t p = now % 1500; duty = (p < 120 || (p > 240 && p < 360)) ? 255 : 0; }  // double blink
   else if (!personalityMode && rcLost) duty = (now / 500) % 2 ? 255 : 0;                        // slow blink: no receiver
   else if (personalityMode) { float ph = (now % 3000) / 3000.0f; duty = (uint32_t)(20 + 235 * (0.5f - 0.5f * cosf(2 * PI * ph))); }  // breathing
@@ -592,15 +598,39 @@ static void updateLed(unsigned long now, bool rcLost) {
   ledcWrite(pins::LED, duty);
 }
 
+// Holding BOOT for 10 s puts the droid's Wi-Fi name and password back to the defaults, so a forgotten
+// password never needs a USB cable. Nothing else changes.
+static void wifiRecover() {
+  S.wifiSsid[0] = 0;                           // network name back to the droid's name, or AstroCore-XXXX
+  strcpy(S.wifiPass, "astrocore");
+  bool saved = settingsSave();
+  web::restartAp();
+  audio::playResetTone();
+  logf("BOOT held 10 s: Wi-Fi name and password reset%s", saved ? "" : " (saving failed)");
+  diag::saveEvent("Wi-Fi name and password reset with the BOOT button");
+}
+
 static void updateBootButton(unsigned long now) {
   static bool last = true;
   static unsigned long changedMs = 0;
-  static bool handled = true;
+  static bool handled = true, reset = false;
+  static int ticks = 0;
   bool v = digitalRead(pins::BOOT_BTN);
   if (v != last) { last = v; changedMs = now; handled = false; }
   if (!handled && now - changedMs > 50) {
     handled = true;
-    if (!v) toggleWifi();                       // pressed
+    if (!v) { bootDownMs = now ? now : 1; reset = false; ticks = 0; }       // pressed
+    else if (bootDownMs) {                                                // released
+      unsigned long held = now - bootDownMs;
+      bootDownMs = 0;
+      if (!reset && held < BOOT_COUNTDOWN_MS) toggleWifi();              // a short press: Wi-Fi on/off, as before
+      else if (!reset) logf("BOOT released after %lu s: Wi-Fi reset cancelled", held / 1000);
+    }
+  }
+  if (bootDownMs && !reset) {
+    unsigned long held = now - bootDownMs;
+    if (held >= BOOT_RESET_MS) { reset = true; wifiRecover(); }
+    else if (held >= BOOT_COUNTDOWN_MS && (int)((held - BOOT_COUNTDOWN_MS) / 1000) >= ticks) { ticks++; audio::playTick(); }   // a tick a second
   }
 }
 
@@ -806,7 +836,7 @@ static void updateMotion(unsigned long now) {
   if (!motionMode || now < MOTION_WARMUP_MS) return;
   if (motionActive && !motionNeedsClear && !personalityMode && !lowBattery) {
     setPersonality(true, false, "motion sensor: motion");   // the mode sound is for when you switch modes
-    if (S.motionWakeSound && S.motionWakeSoundFile[0] && storage::soundsOk()) audio::playFile(S.motionWakeSoundFile);
+    if (S.motionWakeSound && S.motionWakeSoundFile[0] && storage::soundsOk() && !clk::quiet()) audio::playFile(S.motionWakeSoundFile);
     motionStarted = true;
     motionUntilMs = now + (unsigned long)S.motionHoldS * 1000UL;
   }
@@ -1032,6 +1062,7 @@ void controlBegin() {
   scheduleNextPersonalitySound(millis());
 
   if (updater::quietBoot()) logf("Back from update mode: no startup sound");
+  else if (clk::quiet()) logf("Quiet hours: no startup sound");      // a restart at night keeps the time
   else if (storage::soundsOk() && S.startupSoundFile[0]) audio::playFile(S.startupSoundFile);
   if (S.startInPersonality) setPersonality(true, false, "start-up setting");
   applyMotionInput();
@@ -1147,7 +1178,18 @@ void controlLoop() {
   else updateServoMotion();
   updateUserOutputs();
   updateBattery(now);
-  updateLed(now, rcLost && rcEverSeen);     // no warning when there is no receiver at all (app-only use)
+  updateLed(now, rcLost && rcEverSeen);
+  static unsigned long quietCheckMs = 0;
+  static int quietWas = 0;
+  if (now - quietCheckMs >= 1000) {
+    quietCheckMs = now;
+    int q = clk::quietState();
+    if (q != quietWas) {
+      if (q == 1) logf("Quiet hours started (%s)", clk::hhmm().c_str());
+      else if (quietWas == 1) logf("Quiet hours ended (%s)", clk::hhmm().c_str());
+      quietWas = q;
+    }
+  }     // no warning when there is no receiver at all (app-only use)
   updateBootButton(now);
 
   ControlStatus s{readRc(IX_CH3), readRc(IX_CH4), pwmCh5, currentDegF, (float)targetDeg, (int)S.servoType,

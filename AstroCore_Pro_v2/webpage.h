@@ -38,6 +38,13 @@ h2::after{content:"";flex:1;height:1px;background:var(--seam)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
 .stat{padding:8px 10px;background:var(--well);border:1px solid var(--seam);border-radius:4px}
 .stat .k{font-size:12px;color:var(--muted)}.stat .v{font:600 21px/1.25 var(--mono);font-variant-numeric:tabular-nums}
+.nowr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+.nowr>div{min-width:0;height:34px;padding:0 10px;background:var(--well);border:1px solid var(--seam);border-radius:4px;display:flex;gap:8px;align-items:center}
+.nowr .k{font-size:12px;color:var(--muted);flex:none}
+.nowr .v{font:600 13px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;display:flex;align-items:center;gap:6px}
+.nowr .v.on::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.nowr .v.on span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nowr .v.idle{color:var(--muted);font-weight:400}
+#chips{min-height:24px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:3px;background:var(--chip);border:1px solid var(--seam);font:600 11.5px var(--mono)}
 .chip.ok,.chip.warn,.chip.bad{color:var(--ok)}.chip.warn{color:var(--warn)}.chip.bad{color:var(--bad)}
 .chip.ok::before,.chip.warn::before,.chip.bad::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor}
@@ -299,6 +306,10 @@ button.danger{border-color:#7A3340;background:linear-gradient(180deg,#4A1E28,#3A
   <div class="stat"><div class="k">Mode</div><div class="v" id="mode">–</div></div>
   <div class="stat"><div class="k">Dome</div><div class="v" id="dome">–</div></div>
   <div class="stat"><div class="k">Volume</div><div class="v" id="vol">–</div></div>
+ </div>
+ <div class="nowr">
+  <div><span class="k">Sound</span><span class="v idle" id="nowSnd">–</span></div>
+  <div><span class="k">Animation</span><span class="v idle" id="nowAnim">–</span></div>
  </div>
  <div class="row" style="margin-top:10px" id="chips"></div>
  <div style="margin-top:12px;display:grid;gap:6px">
@@ -753,6 +764,8 @@ function bar(id,v){const e=$(id);if(v<0){e.style.opacity=.25;e.style.left='50%'}
 // board memory, and the secure connection to GitHub needs all it can get.
 var pollFullAt=0;
 function updBusy(){return typeof U==='object'&&(U.state==='checking'||U.state==='installing')}
+// Sound and animation sit in their own fixed one-line boxes, so the Status card doesn't change height as they start and stop
+function nowBox(id,on,txt,tip){const e=$(id);e.className='v '+(on?'on':'idle');e.innerHTML=on?'<span>'+esc(txt)+'</span>':esc(txt);e.title=tip}
 async function poll(){
  if(updBusy()&&Date.now()-pollFullAt<5000)return;
  pollFullAt=Date.now();
@@ -781,7 +794,8 @@ async function poll(){
   const c=[];
   c.push(s.sd?`<span class="chip ok">${s.tracks} random sounds</span>`:'<span class="chip bad">No SD card</span>');
   if(s.lowBatt)c.push('<span class="chip bad">Low battery</span>');
-  if(s.playing)c.push(`<span class="chip ok">Playing${s.lastTrack?' #'+s.lastTrack:(s.now?' '+esc(s.now):'')}</span>`);
+  nowBox('nowSnd',s.playing,s.playing?(s.now?s.now.replace(/^.*\//,'').replace(/\.mp3$/i,''):s.lastTrack?'#'+s.lastTrack:'Playing'):'Quiet',s.now||'');
+  nowBox('nowAnim',!!s.anim,s.anim||'None',s.anim||'');
   if(favSd!==s.sd){favSd=s.sd;renderFavs()}
   markPlaying(s.now);
   if(s.audioErr)c.push(`<span class="chip warn">${s.audioErr}</span>`);
@@ -790,7 +804,6 @@ async function poll(){
   else if(s.homeState==='connecting')c.push(`<span class="chip">Joining ${esc(s.homeSsid)}…</span>`);
   else if(s.homeState==='trying')c.push(`<span class="chip">Trying ${esc(s.trySsid)}…</span>`);
   else if(s.homeState==='failed')c.push(`<span class="chip warn">Home Wi-Fi not found</span>`);
-  if(s.anim)c.push(`<span class="chip ok">Animation: ${esc(s.anim)}</span>`);
   if(DG&&DG.restarts&&DG.restarts[0]&&dgBad(DG.restarts[0].code))c.push(`<a class="chip warn" href="#diagCard" onclick="$('dgDet').open=true" style="text-decoration:none">Unexpected restart: ${esc(DG.restarts[0].reason)}</a>`);
   animStatus(s);
   homeBox(s);

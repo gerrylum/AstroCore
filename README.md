@@ -1,9 +1,9 @@
 # AstroCore Pro v2 firmware 1.0.6
 
-Firmware for the AstroCore Pro v2 board (ESP32-S3). It keeps the v1.8 controls and personality behavior, and uses the new board's hardware:
+Firmware for the AstroCore Pro v2 board (ESP32-S3), the dome controller for your R2. What it does:
 
-- **Sound** comes from the ESP32 itself: MP3 files decoded from the microSD card, played through the onboard amplifier. There's no DFPlayer, so no BUSY pin, command gaps, watchdogs or rest breaks.
-- **The dome never twitches** around sounds. The servo runs on hardware PWM with its own 6 V supply, so the v1.8 detach and suppression tricks are gone and the dome keeps moving while sounds play.
+- **Sound** plays straight from the microSD card through the onboard amplifier: any MP3, with no pauses between sounds.
+- **The dome never twitches** around sounds. The servo has its own 6 V supply and keeps moving smoothly while sounds play.
 - **Nothing blocks:** sounds, volume tones and mode changes run alongside motion, and the stick stays responsive at all times.
 - **Settings without editing code:** change them from your phone (Wi-Fi page), an SD card file or USB serial.
 - **Firmware updates** with one button (**Check for updates**, through your home Wi-Fi), or from the SD card or the Wi-Fi page.
@@ -54,11 +54,11 @@ No extra libraries are needed. The MP3 decoder (minimp3, public domain) is inclu
 
 ## 2. SD card
 
-Your v1.8 card works as-is:
+The SD card that comes with the board is ready to use. What goes where:
 
 | Path | Use |
 |---|---|
-| Any MP3, in the main folder or in folders up to two levels deep | Random and personality sounds. Personality mode, **Random sound**, CH3 single click and the animation **Random sound** block pick from every MP3 on the card, except the startup and mode-change sounds and any you leave out (see **Sound files**, section 7). Up to about 800 sounds. Your v1.8 `/0001.mp3` … `/0130.mp3` files work as before. |
+| Any MP3, in the main folder or in folders up to two levels deep | Random and personality sounds. Personality mode, **Random sound**, CH3 single click and the animation **Random sound** block pick from every MP3 on the card, except the startup and mode-change sounds and any you leave out (see **Sound files**, section 7). Up to about 800 sounds. Numbered files such as `/0001.mp3` in the main folder work too. |
 | `/random_skip.txt` | Sounds left out of random play (made by the Wi-Fi page). One `/path/file.mp3` per line; can also be edited on a computer |
 | `/02/001.mp3` | Default startup and mode-change sound. You can choose any other file in Settings → Sound (section 7) |
 | `/03/` | **No longer needed.** Volume cues are now generated tones. |
@@ -78,7 +78,7 @@ Any MP3 bitrate or sample rate works, mono or stereo. FAT32-formatted cards up t
 | CH3 triple click | **New:** Wi-Fi on/off (rising/falling chirp) |
 | Hold CH3 + CH5 right / left | **Volume up / down** one level per push; keep CH5 held to keep going. Press CH3 first, then CH5. The dome doesn't move while CH3 is held. A rising pair of beeps means up, a falling pair down, a single blip that you're already at 10 (or 1). Works in personality mode too. If your transmitter mixes CH5 and CH6 onto CH5 (two dome buttons), that's CH3 + either dome button |
 | CH3 long press (about 1 s, then release) | **Mute on/off**. A descending bloop confirms mute, an upward sweep unmute. Volume up or down also unmutes |
-| CH5 hold left/right | 180°/270° servo: dome to the left/right endpoint (same arming gate as v1.8). Continuous servo: spins that way while held, ramps to a stop on release. |
+| CH5 hold left/right | 180°/270° servo: dome to the left/right endpoint. Continuous servo: spins that way while held, ramps to a stop on release. |
 | CH5 double click | Center the dome (manual mode, 180°/270° servo only) |
 | BOOT button | Press: Wi-Fi on/off. **Hold 10 s:** Wi-Fi name and password back to the defaults (below) |
 | CH4 IN | Available for OUT2/OUT3 to follow (Settings → Outputs), or for a motion sensor (section 6) |
@@ -209,7 +209,7 @@ The page shows:
 - **Sound files:** everything on the SD card, with upload, rename and delete (see below).
 - **Dome calibration** (180°/270° servos): drag the slider to move the dome, then save that spot as the left endpoint, center or right endpoint.
 - **Dome test** (continuous servos): spin left/right for 2 seconds at a chosen speed, stop, and hold the stop pulse for trimming.
-- **Settings:** every v1.8 user setting, plus the new ones. Changes apply and are saved as soon as you make them (there's no Save button). Wi-Fi name and password changes apply after a restart.
+- **Settings:** everything from the dome servo to sound, personality mode, the motion sensor and Wi-Fi. Changes apply and are saved as soon as you make them (there's no Save button). Wi-Fi name and password changes apply after a restart.
 - **Diagnostics:** why the board last restarted, and its log (see below).
 - **Firmware:** upload a new `.bin`.
 
@@ -296,12 +296,12 @@ In a settings file, keep the `servoType` line first. Changing the type loads its
 
 Saved settings are kept through firmware updates. A setting added by a newer firmware starts at its default; one that was removed is ignored.
 
-**New settings compared with v1.8:**
+**Settings at a glance** (beyond the dome and personality basics):
 - Servo type (180°, 270° or continuous) and the continuous rotation settings
 - Reverse direction
 - Start in personality mode
-- "Start sounds only when the dome is still" (on = v1.8 behavior)
-- Volume: 10 levels plus mute (replaces the four fixed steps). The board remembers the last volume you set (5 seconds after you stop changing it) and starts at that volume next time; mute isn't remembered. Loudness at volume 10 (default 80 %, about as loud as the old loudest step)
+- "Start sounds only when the dome is still" (on by default)
+- Volume: 10 levels plus mute. The board remembers the last volume you set (5 seconds after you stop changing it) and starts at that volume next time; mute isn't remembered. Loudness at volume 10 (default 80 %)
 - Startup sound and mode change sound: any MP3 on the card, or none. Choose them in **Settings → Sound** with the same searchable picker as favorites (▶ previews)
 - Tone pitch and mute-bloop loudness
 - Receiver failsafe (hold or center)
@@ -356,7 +356,7 @@ The ESP32 keeps the previous firmware in a second slot, so an interrupted update
 |---|---|
 | `AstroCore_Pro_v2.ino` | Sketch entry (setup/loop are in `main.cpp`) |
 | `astrocore.h` | Pin map, settings structure, shared declarations |
-| `control.cpp` | RC inputs, dome motion, personality mode, outputs, battery, LED, USB console (ported from v1.8) |
+| `control.cpp` | RC inputs, dome motion, personality mode, outputs, battery, LED, USB console |
 | `audio.cpp` | MP3 playback, tones, volume, amplifier control |
 | `settings.cpp` | Settings list, flash storage, SD file import |
 | `anim.cpp` | Animations: file format, checking and loading (played by `control.cpp`) |
